@@ -51,9 +51,12 @@ fresh session (or a Cowork session) never has to re-derive project state.
      API has only total cloud, so on Android and the web the sunset and
      sunrise colour (`skyGlow`, which needs low, middle and high cloud)
      would be lost; its key would live in a Worker.
-  3. Pro: still open (2026-11-16). The price ($4.99 proposed), the
-     free/Pro split, and how Android treats early supporters (it can't
-     tell them apart).
+  3. Pro: **$4.99, one time (owner, 2026-12-05).** The free/Pro list
+     was drawn up the same day at the owner's ask (`docs/monetization.md`,
+     "What's free and what's Pro": the week planner, Sky View's time
+     travel, the month's Moon calendar and export, the navigator's
+     tools); it holds once merged. Still open: how Android treats early
+     supporters (it can't tell them apart).
   4. Play (after iOS is live): a Console account, the upload key, a signed
      bundle, the closed test (12 testers for 14 days), a look on a real
      phone.
@@ -2372,9 +2375,9 @@ golden hour and Sky View second, Find guiding to Orion
 - **iOS 1.0 is free with everything unlocked**, Pro via RevenueCat in 1.1;
   primary App Store category **Reference** (2026-10-02).
 - **Free app plus one purchase, Twilyte Pro; no ads, no subscription;
-  alerts stay free; 1.0's people keep Pro** (2026-10-05). Which features
-  join the week planner in Pro, and the price ($4.99 proposed), are still
-  the owner's to confirm (`docs/monetization.md`). **Before Pro goes on
+  alerts stay free; 1.0's people keep Pro** (2026-10-05). **Pro is $4.99,
+  one time** (2026-12-05); what goes into it is the list in
+  `docs/monetization.md`. **Before Pro goes on
   sale, Open-Meteo's terms**: its free API is for non-commercial use, and
   commercial use means contacting them (its README, read 2026-11-04;
   `docs/monetization.md`, step 0 of "Turning it on"). Its data is CC BY
