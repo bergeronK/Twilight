@@ -20,26 +20,58 @@ the early-supporter rule below. The RevenueCat plugin is already in the
 iPhone app (`native/package.json`, `CapApp-SPM/Package.swift`); while
 `RC_KEYS` is empty it is never configured and never contacts anyone.
 
-## What's free and what's Pro (proposed; the owner decides)
+## What's free and what's Pro
 
-The rule: **everything a stargazer needs for tonight stays free; Pro is
-planning ahead.** Nothing free in 1.0 should be taken away from anyone.
+**Price: $4.99, one time** (owner, 2026-12-05). Apple's price points
+convert it for other countries. Raise it for new buyers when Pro grows;
+never charge anyone who already has it.
 
-- **Free:** the painted sky and the verdict, twilight today, the Bortle
-  class, what's worth a look, the Ephemeris for any date and place, Sky
-  View with Find and time travel, the chart, Jupiter and Saturn, the space
-  station, the almanac, alerts, everything for navigators.
-- **Pro in 1.1:** the 7-night "Clear & Dark" week planner (the only thing
-  `pro` gates today).
-- **Candidates to add to Pro later**, roughly in order of what people would
-  pay for: a Home Screen widget (tonight's verdict and the next twilight),
-  a photographer's month (golden and blue hours, moonless nights and the
-  Milky Way's core across a month), a longer planner (14 nights), saved
-  places with their own week each. Each is new work; none is built.
+**The list below was drawn up 2026-12-05 at the owner's ask**; it holds
+once the owner merges it, and anything struck there stays free.
 
-**Price:** $4.99, one time (Apple's price points convert it for other
-countries). Raise it for new buyers when Pro grows; never charge anyone who
-already has it.
+The rule: **everything for tonight, here, stays free; Pro is planning
+ahead, plus the navigator's tools.** Nobody loses anything: 1.0's people
+keep Pro (the early-supporter rule below), the website keeps it all as a
+free preview, and Android sells Pro from its first release.
+
+**Free, for everyone:**
+- The Console: the painted sky and the verdict, tonight's ribbon, twilight
+  today with its countdown, the sunset and sunrise colour, adding tonight's
+  sunset or tomorrow's sunrise to the calendar, the Bortle class, what's
+  worth a look, sharing the picture, the almanac.
+- The Ephemeris, one day at a time, for any date and place: the chart, the
+  times, golden and blue hours, the Moon that day, eclipses, upcoming
+  events.
+- Sky View as it is now, with Find, the constellations and the deep sky;
+  the whole-sky chart; Jupiter and Saturn; the space station.
+- Red light mode, offline use, and the clear-sky alerts (owner, 2026-10-05).
+
+**Pro in 1.1**, four things the app already has (1.1 adds the gates, not
+new features):
+1. **The week ahead**: the 7-night "Clear & Dark" planner. The only thing
+   `pro` gates today.
+2. **Sky View's time travel**: the Time slider, a day either way ("where
+   will Jupiter rise tonight?"). Sky View itself stays free.
+3. **A month at once**: the Moon calendar for the month, and the month
+   export (iCal and CSV: twilight, golden and blue hours, moonrise and
+   moonset). A single day on the Ephemeris stays free.
+4. **For navigators**: sight reduction and the three-star fix, Aim Assist,
+   and the sextant window with its calendar. A small second audience, the
+   one most likely to pay for a working tool.
+
+**Later, new work** (each would be built for Pro), roughly in order of
+what people would pay for: a Home Screen widget (tonight's verdict and the
+next twilight), a photographer's month (golden and blue hours, moonless
+nights and the Milky Way's core across a month), a 14-night planner, and
+saved places each with its own week.
+
+**How a locked part shows (1.1 code):** never hidden. Each keeps its
+heading with a "Pro" mark, one line saying what it does, and one Unlock
+button (the same purchase as Settings); today the week planner is simply
+left out without `pro`, so nobody would know it's there. **The store
+listing marks what is Pro** (App Review guideline 2.3.2): in 1.1's
+description, "THE WEEK AHEAD", the time slider, the month's Moon and
+"FOR NAVIGATORS" each say "with Twilyte Pro".
 
 **Apple's App Store Small Business Program:** enrol before the first sale.
 Apple then keeps 15% instead of 30% (under $1M a year).
