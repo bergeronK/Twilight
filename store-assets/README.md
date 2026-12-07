@@ -23,6 +23,11 @@ screen on the app's night colours at the slot's exact size. The raw
 captures go to a temporary folder; only the framed shots are kept.
 `--store-only` leaves the PWA's two screenshots alone.
 
+The website uses the 6.9" iPhone shots too: `/press/` links the PNGs here
+for download (keep the five names), and `scripts/site-shots.py` makes the
+small WebP copies in `assets/shots/` that `/about/` and `/press/` show. Run
+it after regenerating, then `node scripts/generate-site-pages.js`.
+
 `openSkyViewFind` picks a constellation in Find (Orion first, else another
 well-known one that's up), steers the view with synthetic orientation
 events until the guide says it's in the ring, then turns a little so the
