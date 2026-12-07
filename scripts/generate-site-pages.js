@@ -126,6 +126,7 @@ details > :not(summary){margin-top:0;}
 .thumbs img{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:6px;}
 .kicker a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;margin:-14px 0;}
 .article h2{font-size:clamp(24px,3.6vw,30px);margin:40px 0 10px;}
+.article h3{margin:22px 0 8px;}
 .article ul{margin:0 0 16px;padding-left:1.15em;color:var(--ink-2);}
 .article li{margin:0 0 8px;}
 .article strong{color:var(--ink);font-weight:600;}
@@ -410,7 +411,8 @@ function render() {
 }
 
 const SITEMAP_ENTRIES = [['about/', '0.8'], ['download/', '0.5'], ['press/', '0.3'],
-  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6'], ['sky/', '0.6'], ['changelog/', '0.4']];
+  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6'], ['sky/', '0.6'], ['changelog/', '0.4'],
+  ['guides/golden-hour/', '0.6'], ['guides/milky-way/', '0.6'], ['guides/finding-stars/', '0.6'], ['guides/meteor-showers-2027/', '0.6']];
 function updateSitemap(xml, today) {
   for (const [p, priority] of SITEMAP_ENTRIES) {
     const loc = `<loc>${SITE}/${p}</loc>`;
