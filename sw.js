@@ -1,4 +1,4 @@
-const CACHE = 'twilight-v170';
+const CACHE = 'twilight-v171';
 const ASSETS = [
   '/',
   '/index.html',
