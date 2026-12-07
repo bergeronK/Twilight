@@ -344,8 +344,9 @@ test('the Milky Way: the bright centre’s heights and the darkness agree with t
 test('finding stars: the steps name the app’s own buttons', () => {
   const t = visible(OUT['guides/finding-stars/index.html']);
   const app = read('index.html');
+  const html = OUT['guides/finding-stars/index.html'];
   for (const label of ['Open Sky View', 'Find', 'Align']) {
-    assert.ok(t.includes(label), label);
+    assert.ok(html.includes(`<strong>${label}</strong>`), label);
     assert.ok(app.includes(`'${label}'`) || app.includes(`"${label}"`) || app.includes(`>${label}<`), 'the app has ' + label);
   }
   assert.ok(read('support.html').includes('id="sky-view"'), 'the Help link lands');
@@ -372,6 +373,20 @@ test('meteor showers: every shower the app knows, with its peak and Moon', () =>
   assert.strictEqual(sky.moonCase(by('Perseids').moon), 'sets-midnight');
   assert.ok(by('Geminids').moon.illum > 0.95, 'Geminids under a full Moon');
   assert.ok(by('Lyrids').moon.illum > 0.9, 'Lyrids under a nearly full one');
+  // The Moon's cases, at their edges (days since new Moon), and the short
+  // words saying the same as the long ones.
+  const at = (illum, age) => sky.moonCase({ illum, age });
+  assert.deepStrictEqual([at(0.05, 2), at(0.3, 7.4), at(0.4, 7.5), at(0.8, 11), at(0.85, 11.1), at(0.99, 15),
+    at(0.85, 18.4), at(0.8, 18.5), at(0.5, 22), at(0.4, 22.1), at(0.05, 28)],
+    ['new', 'sets-evening', 'sets-midnight', 'sets-midnight', 'up-all-night', 'up-all-night',
+      'up-all-night', 'rises-late', 'rises-late', 'rises-small-hours', 'new']);
+  const pair = (illum, age) => [sky.moonShort({ illum, age }), sky.moonWords({ illum, age })];
+  for (const [[short, long], re] of [[pair(0.05, 2), /new/i], [pair(0.3, 5), /sets early|sets in the evening/i],
+    [pair(0.7, 9), /sets around midnight/i], [pair(0.99, 15), /up most of the night/i],
+    [pair(0.8, 20), /rises late/i], [pair(0.2, 25), /small hours/i]]) {
+    assert.match(short, re); assert.match(long, re);
+  }
+  assert.strictEqual(sky.moonShort({ illum: 0.99, age: 15 }), 'Bright, up most of the night');
   // Best-from follows each radiant: far north only above +60°, south below −10°.
   for (const r of table) {
     const b = g.BEST_FROM[r[0]];
