@@ -128,6 +128,8 @@ table.data td{color:var(--ink-2);}
 .guide-list a{font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;font-weight:600;line-height:1.15;color:var(--ink);text-decoration:none;}
 .guide-list a:hover{color:var(--accent);}
 .guide-list p{margin:6px 0 0;}
+.release{padding:28px 0 12px;border-top:1px solid var(--line);}
+.release h2{margin-top:0;}
 .site-foot{border-top:1px solid var(--line);margin-top:24px;padding-top:22px;padding-bottom:44px;font-size:13px;color:var(--ink-faint);}
 .site-foot nav{display:flex;flex-wrap:wrap;gap:0 18px;margin-bottom:6px;}
 .site-foot nav a{color:var(--ink-dim);display:inline-flex;align-items:center;min-height:44px;}
@@ -156,7 +158,7 @@ function header(current) {
 }
 
 const FOOTER = `<footer class="wrap site-foot">
-  <nav aria-label="More"><a href="/about/">About</a><a href="/download/">Download</a><a href="/guides/">Guides</a><a href="/press/">Press</a><a href="/twilight-times/">Twilight times</a><a href="/support">Help</a><a href="/privacy">Privacy</a></nav>
+  <nav aria-label="More"><a href="/about/">About</a><a href="/download/">Download</a><a href="/guides/">Guides</a><a href="/press/">Press</a><a href="/twilight-times/">Twilight times</a><a href="/changelog/">What’s new</a><a href="/support">Help</a><a href="/privacy">Privacy</a></nav>
   <p>No account, no ads, no tracking. Questions: <a href="mailto:support@twilyte.info">support@twilyte.info</a></p>
 </footer>`;
 
@@ -379,7 +381,8 @@ ${SHOT_LIST.map(([n, label], i) => `    <li><a href="/store-assets/ios/iphone-6.
 </main>`,
 };
 
-const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store }), SKY.page];
+const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store }), SKY.page,
+  require('./site/changelog.js')({ store })];
 
 function render() {
   const out = { 'assets/site.css': '/* Written by scripts/generate-site-pages.js: edit there, not here. */\n' + fontFaces(INDEX) + '\n' + CSS.trimStart() };
@@ -388,7 +391,7 @@ function render() {
 }
 
 const SITEMAP_ENTRIES = [['about/', '0.8'], ['download/', '0.5'], ['press/', '0.3'],
-  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6'], ['sky/', '0.6']];
+  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6'], ['sky/', '0.6'], ['changelog/', '0.4']];
 function updateSitemap(xml, today) {
   for (const [p, priority] of SITEMAP_ENTRIES) {
     const loc = `<loc>${SITE}/${p}</loc>`;
