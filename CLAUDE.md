@@ -2389,6 +2389,9 @@ golden hour and Sky View second, Find guiding to Orion
   with GitHub Pages kept as the way back. Pages redirects `/x.html` to
   `/x` with no off switch, so the addresses drop `.html` first (#175). Headers are in `_headers`
   (`headers.test.js`); Jekyll keeps it off GitHub Pages.
+- **The Console's headline says when tonight is cloudy** (owner,
+  2026-10-21), in words only: the painting stays clear.
+- **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
 - **twilyte.info links open in the apps** (2026-12-07, website plan
   Phase 3): universal links (`App.entitlements`, `applinks:twilyte.info`) and
   Android App Links (an `autoVerify` intent filter for `https://twilyte.info/`).
@@ -2399,9 +2402,6 @@ golden hour and Sky View second, Find guiding to Orion
   `scripts/generate-app-links.js` and run it; it writes `.well-known/`
   (published on GitHub Pages by `_config.yml`, served as JSON by `_headers`).
   Until then links open in the browser, as before (`app-links.test.js`).
-- **The Console's headline says when tonight is cloudy** (owner,
-  2026-10-21), in words only: the painting stays clear.
-- **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
 - **The header count is labelled "visits"**, and counts one per browser per
   24 hours (2026-09-22).
 - **The Worker keeps the salted IP hash for 24 hours**, matching the browser
