@@ -2388,6 +2388,12 @@ golden hour and Sky View second, Find guiding to Orion
   across (and set `autodiscover` to DNS only) before switching the
   nameservers, and don't turn on Cloudflare Email Routing, whose MX
   records would replace Microsoft's.
+  **The move to Cloudflare Pages is written up in
+  `docs/cloudflare-pages.md`** (2026-12-07, website plan Phase 1): Pages
+  project first, then DNS (mail records first), then the custom domain,
+  with GitHub Pages kept as the way back. Pages redirects `/x.html` to
+  `/x` with no off switch, so the addresses drop `.html` first (#175). Headers are in `_headers`
+  (`headers.test.js`); Jekyll keeps it off GitHub Pages.
 - **Addresses drop `.html`** (owner, 2026-12-07), ahead of the move to
   Cloudflare Pages, which redirects `/x.html` to `/x`. Canonical tags,
   `og:url`, `sitemap.xml` and the city pages' links name `/support`,
