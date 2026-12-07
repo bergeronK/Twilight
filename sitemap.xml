@@ -37,6 +37,24 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://twilyte.info/guides/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://twilyte.info/guides/twilight/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://twilyte.info/guides/bortle-scale/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://twilyte.info/twilight-times/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>

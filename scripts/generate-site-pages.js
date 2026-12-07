@@ -112,6 +112,22 @@ details > :not(summary){margin-top:0;}
 .thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0 10px;padding:0;list-style:none;}
 .thumbs a{display:block;font-size:12.5px;color:var(--ink-dim);text-decoration:none;}
 .thumbs img{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:6px;}
+.kicker a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;margin:-14px 0;}
+.article h2{font-size:clamp(24px,3.6vw,30px);margin:40px 0 10px;}
+.article ul{margin:0 0 16px;padding-left:1.15em;color:var(--ink-2);}
+.article li{margin:0 0 8px;}
+.article strong{color:var(--ink);font-weight:600;}
+.table-scroll{overflow-x:auto;margin:6px 0 18px;}
+table.data{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;}
+table.data th,table.data td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line);}
+table.data thead th{font-size:12px;font-weight:600;color:var(--ink-dim);}
+table.data tbody th{font-weight:600;color:var(--ink);}
+table.data td{color:var(--ink-2);}
+.guide-list{list-style:none;margin:28px 0 20px;padding:0;border-top:1px solid var(--line);}
+.guide-list li{padding:18px 0;border-bottom:1px solid var(--line);}
+.guide-list a{font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;font-weight:600;line-height:1.15;color:var(--ink);text-decoration:none;}
+.guide-list a:hover{color:var(--accent);}
+.guide-list p{margin:6px 0 0;}
 .site-foot{border-top:1px solid var(--line);margin-top:24px;padding-top:22px;padding-bottom:44px;font-size:13px;color:var(--ink-faint);}
 .site-foot nav{display:flex;flex-wrap:wrap;gap:0 18px;margin-bottom:6px;}
 .site-foot nav a{color:var(--ink-dim);display:inline-flex;align-items:center;min-height:44px;}
@@ -140,7 +156,7 @@ function header(current) {
 }
 
 const FOOTER = `<footer class="wrap site-foot">
-  <nav aria-label="More"><a href="/about/">About</a><a href="/download/">Download</a><a href="/press/">Press</a><a href="/twilight-times/">Twilight times</a><a href="/support">Help</a><a href="/privacy">Privacy</a></nav>
+  <nav aria-label="More"><a href="/about/">About</a><a href="/download/">Download</a><a href="/guides/">Guides</a><a href="/press/">Press</a><a href="/twilight-times/">Twilight times</a><a href="/support">Help</a><a href="/privacy">Privacy</a></nav>
   <p>No account, no ads, no tracking. Questions: <a href="mailto:support@twilyte.info">support@twilyte.info</a></p>
 </footer>`;
 
@@ -355,7 +371,7 @@ ${SHOT_LIST.map(([n, label], i) => `    <li><a href="/store-assets/ios/iphone-6.
 </main>`,
 };
 
-const PAGES = [ABOUT, DOWNLOAD, PRESS];
+const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store })];
 
 function render() {
   const out = { 'assets/site.css': '/* Written by scripts/generate-site-pages.js: edit there, not here. */\n' + fontFaces(INDEX) + '\n' + CSS.trimStart() };
@@ -363,7 +379,8 @@ function render() {
   return out;
 }
 
-const SITEMAP_ENTRIES = [['about/', '0.8'], ['download/', '0.5'], ['press/', '0.3']];
+const SITEMAP_ENTRIES = [['about/', '0.8'], ['download/', '0.5'], ['press/', '0.3'],
+  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6']];
 function updateSitemap(xml, today) {
   for (const [p, priority] of SITEMAP_ENTRIES) {
     const loc = `<loc>${SITE}/${p}</loc>`;

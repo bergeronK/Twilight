@@ -231,6 +231,11 @@ stargazer is the default, navigator material is kept whole but folded.
   `privacy.html` are bundled into both apps (`native/sync-web.js`), where a
   store link is pointless and naming Android risks App Review 2.3.10.
   `privacy.html#site-pages` explains the tags.
+- **Guides (2026-12-07, Phase 2; stacked on #172).** `/guides/` and one
+  folder per guide, written in `scripts/site/guides.js` (drafted by Claude
+  for the owner's edit) and rendered by `generate-site-pages.js`. Each ends
+  in the app (`/` or `/?tab=…`) and then the App Store (`ct=guide-<name>`);
+  the test recomputes the twilight latitudes and pins the Bortle table.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 
