@@ -140,7 +140,7 @@ function header(current) {
 }
 
 const FOOTER = `<footer class="wrap site-foot">
-  <nav aria-label="More"><a href="/about/">About</a><a href="/download/">Download</a><a href="/press/">Press</a><a href="/twilight-times/">Twilight times</a><a href="/support.html">Help</a><a href="/privacy.html">Privacy</a></nav>
+  <nav aria-label="More"><a href="/about/">About</a><a href="/download/">Download</a><a href="/press/">Press</a><a href="/twilight-times/">Twilight times</a><a href="/support">Help</a><a href="/privacy">Privacy</a></nav>
   <p>No account, no ads, no tracking. Questions: <a href="mailto:support@twilyte.info">support@twilyte.info</a></p>
 </footer>`;
 
@@ -264,7 +264,7 @@ const ABOUT = {
     <details><summary>Which devices does it run on?</summary><p>iPhone and iPad, from the App Store. Anything else, Android phones and Windows, Mac or Linux computers, runs it in a web browser at twilyte.info; on Android you can add it to the home screen and open it like an app.</p></details>
     <details><summary>Does it work offline?</summary><p>Once it has loaded, yes: the sky, the twilight times and Sky View work without a connection. The cloud forecast and place search need one.</p></details>
     <details><summary>What is twilight?</summary><p>The light left in the sky while the Sun is just below the horizon, morning and evening. It comes in three stages by how far down the Sun is: civil twilight to 6°, nautical to 12° and astronomical to 18°. After astronomical dusk the sky is fully dark. See the <a href="/twilight-times/">twilight times</a> for your city.</p></details>
-    <details><summary>What does Twilyte collect?</summary><p>Nothing that identifies you. There’s no account and no analytics software. The <a href="/privacy.html">privacy policy</a> lists everything Twilyte does with data.</p></details>
+    <details><summary>What does Twilyte collect?</summary><p>Nothing that identifies you. There’s no account and no analytics software. The <a href="/privacy">privacy policy</a> lists everything Twilyte does with data.</p></details>
   </div>
 </section>
 
