@@ -129,7 +129,7 @@ ${appCta('/', 'See your sky’s class in Twilyte', 'guide-bortle')}
 <ul class="guide-list">
 ${ARTICLES.map(a => `  <li><a href="/${a.slug}/">${a.title.replace(/&/g, '&amp;')}</a><p>${a.summary}</p></li>`).join('\n')}
 </ul>
-<p class="fine">For today’s dawn and dusk in a city, see <a href="/twilight-times/">twilight times by city</a>.</p>
+<p class="fine">For the next meteor shower, see <a href="/sky/">this season’s sky</a>. For today’s dawn and dusk in a city, see <a href="/twilight-times/">twilight times by city</a>.</p>
 </main>`,
   };
 
