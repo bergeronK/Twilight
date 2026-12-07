@@ -203,6 +203,34 @@ stargazer is the default, navigator material is kept whole but folded.
   (`support.html#contact`, bundled in the apps): support@twilyte.info
   first, then the GitHub form (`.github/ISSUE_TEMPLATE/feedback.md`).
   It opened the GitHub form directly until 2026-10-21.
+- **The App Store on the website (2026-12-07, the website plan's Phase 0,
+  PR #171; merge only once iOS 1.0 is released).** The plan keeps the web
+  app at `/` and adds marketing pages beside it later. Phase 0 adds Safari's
+  banner (`<meta name="apple-itunes-app">`, no script), an "iPhone app"
+  footer link on the website only (`!window.Capacitor`), and titles that
+  follow the store listing ("Twilyte: Twilight & Night Sky"). Every App
+  Store link is made by `appStoreUrl(campaign)`, an App Store Connect
+  campaign link (`ct` = where it was tapped); `APP_STORE_PT`, the provider
+  token, waits for the owner. `app-store.test.js`.
+- **About, Download and Press pages (2026-12-07, Phase 1; stacked on
+  #171, same merge rule).** `/about/`, `/download/` and `/press/` are plain
+  HTML written by `scripts/generate-site-pages.js` (edit there, then run it;
+  it also writes `assets/site.css` from index.html's font faces and adds
+  the pages to `sitemap.xml`). Each page has its own meta CSP with
+  `script-src 'self'` and no inline style or script, so nothing there needs
+  a hash. Store links come from index.html's `APP_STORE_ID`/`APP_STORE_PT`
+  with their own `ct`. `/download/` is the one address for posts and QR
+  codes: `assets/download.js` sends iPhones and iPads on to the App Store
+  (same test as `isIOS`) and `?c=<place>` sets the campaign. Screenshots are
+  `assets/shots/*.webp` from `scripts/site-shots.py`. `frame-ancestors`
+  can't go in a meta tag; it waits for the Cloudflare `_headers` file.
+  `site-pages.test.js`.
+  The twilight-times pages link About and the iPhone app (footer, plus one
+  line on each city page; `ct=city`, via `generate-site-pages.js`'s
+  `storeUrl`). Help (`support.html`) has no store link on purpose: it and
+  `privacy.html` are bundled into both apps (`native/sync-web.js`), where a
+  store link is pointless and naming Android risks App Review 2.3.10.
+  `privacy.html#site-pages` explains the tags.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 
