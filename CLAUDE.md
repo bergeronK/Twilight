@@ -249,6 +249,14 @@ stargazer is the default, navigator material is kept whole but folded.
   entry (the App Store "What's New", in plain words) and its date**: the
   test fails while Xcode's `MARKETING_VERSION` has none. 1.0's date waits
   for the release.
+- **Google Play on the site (2026-12-07, Phase 3).** `PLAY` in
+  `scripts/generate-site-pages.js`. **When the Android app is live on Google
+  Play, set `live: true` and run `node scripts/generate-site-pages.js`**:
+  About, Download, Press, the guides, /sky/ and /changelog/ then get a
+  "Get it on Google Play" button (campaign in the referrer's `utm_campaign`),
+  and /download/ sends Android phones straight to Play. The test renders
+  every page with it on, so it's ready before the switch. City pages get
+  their Play link in a follow-up.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 

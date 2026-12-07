@@ -40,7 +40,7 @@ test('each page locks itself down and runs no inline code', () => {
     assert.doesNotMatch(csp, /frame-ancestors/, f + ': ignored in a meta tag; it belongs in _headers');
     for (const s of html.match(/<script\b[^>]*>[\s\S]*?<\/script>/g) || []) assert.match(s, /^<script src="\/assets\/[a-z-]+\.js" defer><\/script>$/, f);
     assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+="/i, f + ': no inline style or handlers');
-    assert.doesNotMatch(html, /https?:\/\/(?!twilyte\.info\/|apps\.apple\.com\/)/, f + ': nothing from other sites');
+    assert.doesNotMatch(html, /https?:\/\/(?!twilyte\.info\/|apps\.apple\.com\/|play\.google\.com\/)/, f + ': nothing from other sites');
     assert.doesNotMatch(html, /href="[^"]*\.html"/, f + ': addresses without .html');
   }
 });
@@ -228,4 +228,64 @@ test('/changelog/: every version, newest first, the latest the app\'s own', () =
     assert.ok(cl({ store: () => '' }).body.includes('<time datetime="2026-01-02">2 January 2026</time>'));
   } finally { cl.RELEASES.pop(); }
   for (const f of PAGE_FILES) assert.match(OUT[f], /<a href="\/changelog\/">What’s new<\/a>/, f + ': in the footer');
+});
+
+// The generator as it would be with Google Play live, compiled in memory.
+function liveGenerator() {
+  const Module = require('module');
+  const file = require.resolve('../generate-site-pages.js');
+  const src = fs.readFileSync(file, 'utf8');
+  const on = src.replace(/const PLAY = \{ id: '([^']+)', live: false \};/, "const PLAY = { id: '$1', live: true };");
+  assert.notStrictEqual(on, src, 'PLAY is off in the file');
+  const m = new Module(file, module);
+  m.filename = file;
+  m.paths = Module._nodeModulePaths(path.dirname(file));
+  m._compile(on, file);
+  return m.exports;
+}
+
+test('Google Play: off until the Android app is live, then on every page that sells the app', () => {
+  const gradle = read('native/android/app/build.gradle');
+  assert.strictEqual(gen.PLAY.id, /applicationId "([^"]+)"/.exec(gradle)[1], 'the Android app\'s id');
+  assert.strictEqual(gen.PLAY.live, false, 'not on Google Play yet');
+  for (const f of PAGE_FILES) assert.doesNotMatch(OUT[f], /play\.google\.com/, f);
+  assert.match(OUT['download/index.html'], /isn’t on Google Play yet/);
+
+  const live = liveGenerator().render();
+  const want = { 'about/index.html': ['about-hero', 'about-footer'], 'download/index.html': ['download'], 'press/index.html': ['press'],
+    'guides/twilight/index.html': ['guide-twilight'], 'guides/bortle-scale/index.html': ['guide-bortle'], 'sky/index.html': ['sky'], 'changelog/index.html': ['changelog'] };
+  for (const [f, campaigns] of Object.entries(want)) {
+    const found = [...live[f].matchAll(/href="(https:\/\/play\.google\.com[^"]*)"/g)].map(m => new URL(decode(m[1])));
+    for (const u of found) {
+      assert.strictEqual(u.pathname, '/store/apps/details', f);
+      assert.strictEqual(u.searchParams.get('id'), gen.PLAY.id, f);
+      const r = new URLSearchParams(u.searchParams.get('referrer'));
+      assert.strictEqual(r.get('utm_source'), 'twilyte.info', f);
+    }
+    assert.deepStrictEqual(found.map(u => new URLSearchParams(u.searchParams.get('referrer')).get('utm_campaign')).sort(), campaigns.slice().sort(), f);
+  }
+  const dl = live['download/index.html'];
+  assert.match(dl, /<a class="btn primary" data-play href="https:\/\/play\.google\.com/, 'download.js finds it');
+  assert.doesNotMatch(dl, /isn’t on Google Play/);
+  for (const f of Object.keys(live).filter(f => f.endsWith('.html'))) {
+    const title = attr(live[f], /<title>([^<]*)<\/title>/), desc = attr(live[f], /<meta name="description" content="([^"]*)"/);
+    assert.ok(title.length <= 60 && desc.length <= 160, f);
+  }
+  // Nothing else changes when Play goes live: the same pages, the same App Store links.
+  assert.deepStrictEqual(Object.keys(live).sort(), Object.keys(OUT).sort());
+  for (const f of PAGE_FILES) {
+    const ios = h => [...h.matchAll(/href="(https:\/\/apps\.apple\.com[^"]*)"/g)].map(m => m[1]);
+    assert.deepStrictEqual(ios(live[f]), ios(OUT[f]), f);
+  }
+});
+
+test('download.js: the campaign rides to Google Play in its referrer', () => {
+  const href = gen.playUrl({ id: 'x.y' }, 'download');
+  const r = u => new URLSearchParams(new URL(u).searchParams.get('referrer'));
+  assert.strictEqual(r(withCampaign(href, '?c=reddit')).get('utm_campaign'), 'reddit');
+  assert.strictEqual(r(withCampaign(href, '?c=reddit')).get('utm_source'), 'twilyte.info', 'the rest kept');
+  assert.strictEqual(withCampaign(href, '?c=bad%20one'), href);
+  // And the page script sends each phone to its own store.
+  const js = read('assets/download.js');
+  assert.match(js, /ios: document\.querySelector\('a\[data-store\]'\), android: document\.querySelector\('a\[data-play\]'\)/);
 });

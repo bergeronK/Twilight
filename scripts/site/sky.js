@@ -66,7 +66,7 @@ function upcoming(asOf = AS_OF) {
   return list;
 }
 
-module.exports = function sky({ store }) {
+module.exports = function sky({ store, playBtn = () => '' }) {
   const [next, after] = upcoming();
   const year = new Date(next.peak).getUTCFullYear();
   const night = nightOf(next.peak);
@@ -99,7 +99,7 @@ module.exports = function sky({ store }) {
 
 <section class="block">
   <h2>See it from your place</h2>
-  <div class="actions"><a class="btn primary" href="/">See tonight’s sky in Twilyte</a><a class="btn" href="${store('sky')}">Get the iPhone app</a></div>
+  <div class="actions"><a class="btn primary" href="/">See tonight’s sky in Twilyte</a><a class="btn" href="${store('sky')}">Get the iPhone app</a>${playBtn('sky')}</div>
   <p class="fine">Twilyte shows when your sky gets dark, your Bortle class, and when the Moon is up, for wherever you are.</p>
   <p class="fine">Next: the ${after.name}, the night of ${nightOf(after.peak)}.</p>
 </section>

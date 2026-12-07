@@ -27,7 +27,7 @@ const RELEASES = [
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const longDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
 
-module.exports = function changelog({ store }) {
+module.exports = function changelog({ store, playBtn = () => '' }) {
   return {
     slug: 'changelog', current: 'changelog',
     title: 'What’s new in Twilyte',
@@ -45,7 +45,7 @@ ${r.notes.map(n => `    <li>${n}</li>`).join('\n')}
 </section>`).join('\n')}
 
 <section class="block">
-  <div class="actions"><a class="btn primary" href="${store('changelog')}">Get Twilyte on the App Store</a><a class="btn" href="/">Open Twilyte in your browser</a></div>
+  <div class="actions"><a class="btn primary" href="${store('changelog')}">Get Twilyte on the App Store</a>${playBtn('changelog')}<a class="btn" href="/">Open Twilyte in your browser</a></div>
   <p class="fine">Something not right, or an idea? <a href="mailto:support@twilyte.info">support@twilyte.info</a></p>
 </section>
 </main>`,

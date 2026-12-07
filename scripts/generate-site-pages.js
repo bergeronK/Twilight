@@ -43,6 +43,18 @@ function storeUrl(store, campaign) {
     'ct=' + encodeURIComponent(campaign) + '&mt=8';
 }
 
+// ---- Google Play (the website plan's Phase 3) -------------------------------
+// Off until the Android app is live on Google Play. Then set live: true and
+// run this script and scripts/generate-city-pages.js: About, Download, Press,
+// the guides, /sky/, the changelog and the city pages gain Google Play links,
+// and /download/ sends Android phones there. `referrer` carries the campaign
+// to the Play Console's acquisition reports, as `ct` does to App Analytics.
+const PLAY = { id: 'info.twilyte.app', live: false };
+function playUrl(play, campaign) {
+  return 'https://play.google.com/store/apps/details?id=' + play.id + '&referrer=' +
+    encodeURIComponent('utm_source=twilyte.info&utm_medium=web&utm_campaign=' + campaign);
+}
+
 // ---- Fonts: index.html's own faces, paths made relative to assets/ ----------
 function fontFaces(indexHtml) {
   const inter = indexHtml.match(/@font-face\{font-family:'Inter';[^}]*\}/g) || [];
@@ -204,8 +216,11 @@ ${script ? `<script src="${script}" defer></script>\n` : ''}</body>
 const INDEX = read('index.html');
 const STORE = appStore(INDEX);
 const store = c => storeUrl(STORE, c).replace(/&/g, '&amp;');
+const play = c => playUrl(PLAY, c).replace(/&/g, '&amp;');
+// A Google Play button beside an App Store one, once Play is live.
+const playBtn = (c, before = '') => PLAY.live ? `${before}<a class="btn" href="${play(c)}">Get it on Google Play</a>` : '';
 
-const SKY = require('./site/sky.js')({ store });
+const SKY = require('./site/sky.js')({ store, playBtn });
 
 const ABOUT = {
   slug: 'about', current: 'about',
@@ -218,10 +233,10 @@ const ABOUT = {
     <h1>Your sky, right&nbsp;now.</h1>
     <p class="lede">When it gets dark tonight, how dark your sky gets, and what’s worth going outside for. Twilyte works it out on your phone, for where you’re standing.</p>
     <div class="actions">
-      <a class="btn primary" href="${store('about-hero')}">Download on the App Store</a>
+      <a class="btn primary" href="${store('about-hero')}">Download on the App Store</a>${playBtn('about-hero', '\n      ')}
       <a class="btn" href="/">Open in your browser</a>
     </div>
-    <p class="fine">For iPhone and iPad. On Android and computers, Twilyte runs in your browser.</p>
+    <p class="fine">${PLAY.live ? 'For iPhone, iPad and Android. On computers, Twilyte runs in your browser.' : 'For iPhone and iPad. On Android and computers, Twilyte runs in your browser.'}</p>
   </div>
   ${shot('golden-hour', 'The Console at golden hour: the sky painted in twilight colours over the Grand Canyon, the Moon and Saturn, and tonight’s dark hours.', true)}
 </section>
@@ -297,7 +312,7 @@ const ABOUT = {
 <section class="closing">
   <h2>Tonight’s sky is a tap away.</h2>
   <div class="actions">
-    <a class="btn primary" href="${store('about-footer')}">Download on the App Store</a>
+    <a class="btn primary" href="${store('about-footer')}">Download on the App Store</a>${playBtn('about-footer', '\n    ')}
     <a class="btn" href="/">Open in your browser</a>
   </div>
 </section>
@@ -306,14 +321,16 @@ const ABOUT = {
 
 const DOWNLOAD = {
   slug: 'download', current: 'download',
-  title: 'Download Twilyte for iPhone, iPad and the web',
-  description: 'Get Twilyte, the twilight and night sky app: from the App Store on iPhone and iPad, or in your browser on Android and computers.',
+  title: PLAY.live ? 'Download Twilyte for iPhone, iPad, Android and the web' : 'Download Twilyte for iPhone, iPad and the web',
+  description: PLAY.live
+    ? 'Get Twilyte, the twilight and night sky app: from the App Store on iPhone and iPad, Google Play on Android, or in your browser.'
+    : 'Get Twilyte, the twilight and night sky app: from the App Store on iPhone and iPad, or in your browser on Android and computers.',
   script: '/assets/download.js',
   body: `<main class="wrap narrow">
 <p class="kicker">Download</p>
 <h1>Get Twilyte</h1>
-<p class="lede">Twilyte is an app for iPhone and iPad, and the same app runs in any modern browser.</p>
-<p class="fine" id="redirect-note" hidden>Taking you to the App Store…</p>
+<p class="lede">Twilyte is an app for ${PLAY.live ? 'iPhone, iPad and Android' : 'iPhone and iPad'}, and the same app runs in any modern browser.</p>
+<p class="fine" id="redirect-note" hidden>Taking you to the store…</p>
 <div class="platforms">
   <section class="platform" id="ios">
     <h2>iPhone and iPad</h2>
@@ -322,8 +339,9 @@ const DOWNLOAD = {
   </section>
   <section class="platform" id="android">
     <h2>Android</h2>
-    <p>Twilyte isn’t on Google Play yet. It runs in Chrome: open it, then choose Install app or Add to Home screen from Chrome’s menu, and it opens like any other app.</p>
-    <a class="btn" href="/">Open Twilyte</a>
+${PLAY.live ? `    <p>From Google Play, with no account to make.</p>
+    <a class="btn primary" data-play href="${play('download')}">Get it on Google Play</a>` : `    <p>Twilyte isn’t on Google Play yet. It runs in Chrome: open it, then choose Install app or Add to Home screen from Chrome’s menu, and it opens like any other app.</p>
+    <a class="btn" href="/">Open Twilyte</a>`}
   </section>
   <section class="platform" id="computer">
     <h2>Computer</h2>
@@ -361,11 +379,12 @@ const PRESS = {
   <h2>Facts</h2>
   <dl class="facts">
     <div><dt>Name</dt><dd>Twilyte (on the App Store: Twilyte: Twilight &amp; Night Sky)</dd></div>
-    <div><dt>Platforms</dt><dd>iPhone and iPad, from the App Store; any modern browser, at twilyte.info</dd></div>
+    <div><dt>Platforms</dt><dd>${PLAY.live ? 'iPhone and iPad, from the App Store; Android, from Google Play; any modern browser, at twilyte.info' : 'iPhone and iPad, from the App Store; any modern browser, at twilyte.info'}</dd></div>
     <div><dt>Price</dt><dd>Free</dd></div>
     <div><dt>Category</dt><dd>Reference</dd></div>
     <div><dt>Made by</dt><dd>An independent developer</dd></div>
-    <div><dt>App Store</dt><dd><a href="${store('press')}">Twilyte on the App Store</a></dd></div>
+    <div><dt>App Store</dt><dd><a href="${store('press')}">Twilyte on the App Store</a></dd></div>${PLAY.live ? `
+    <div><dt>Google Play</dt><dd><a href="${play('press')}">Twilyte on Google Play</a></dd></div>` : ''}
     <div><dt>Contact</dt><dd><a href="mailto:support@twilyte.info">support@twilyte.info</a></dd></div>
   </dl>
 </section>
@@ -381,8 +400,8 @@ ${SHOT_LIST.map(([n, label], i) => `    <li><a href="/store-assets/ios/iphone-6.
 </main>`,
 };
 
-const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store }), SKY.page,
-  require('./site/changelog.js')({ store })];
+const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store, playBtn }), SKY.page,
+  require('./site/changelog.js')({ store, playBtn })];
 
 function render() {
   const out = { 'assets/site.css': '/* Written by scripts/generate-site-pages.js: edit there, not here. */\n' + fontFaces(INDEX) + '\n' + CSS.trimStart() };
@@ -402,7 +421,7 @@ function updateSitemap(xml, today) {
   return xml;
 }
 
-module.exports = { render, updateSitemap, storeUrl, appStore, PAGES, SITEMAP_ENTRIES };
+module.exports = { render, updateSitemap, storeUrl, appStore, playUrl, PLAY, PAGES, SITEMAP_ENTRIES };
 
 if (require.main === module) {
   for (const [f, text] of Object.entries(render())) {
