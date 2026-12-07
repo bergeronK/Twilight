@@ -19,6 +19,10 @@ const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'twilight-times');
 const SITEMAP = path.join(ROOT, 'sitemap.xml');
 const TODAY = new Date().toISOString().slice(0, 10);
+// App Store links, made as the app makes them (APP_STORE_ID in index.html);
+// ct=city counts these pages' taps apart from the app's own footer link.
+const { appStore, storeUrl } = require('./generate-site-pages.js');
+const STORE_LINK = storeUrl(appStore(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')), 'city').replace(/&/g, '&amp;');
 
 // Curated, not exhaustive: a mix of major US metros (search volume) and
 // well-known dark-sky/astro-tourism towns (topical relevance). Add more
@@ -264,10 +268,12 @@ function page(city, slug, all) {
   <a class="cta" href="${appLink(city)}">See tonight’s sky over ${city.name} →</a>
   <p class="explain"><a href="${appLink(city, 'ephemeris')}">The full day for ${p}</a>, with the Sun’s path, golden and blue hours, moonrise and moonset, and any date you choose.</p>
 
+  <p class="explain">Twilyte is also an app for iPhone and iPad, with Sky View and a red light mode for the dark: <a href="${STORE_LINK}">get it on the App Store</a>.</p>
+
   <p class="explain">Times shown are computed live for ${p} (${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°) using the Sun's position for today's date, in ${city.name}'s own time zone (${city.tz.replace(/_/g, ' ')}), daylight saving included.</p>
 
 ${near.length ? `  <p class="explain">Nearby: ${near.map(c => `<a href="${slugify(c)}">${place(c)}</a>`).join(' · ')}</p>\n\n` : ''}  <footer>
-    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. See twilight times, sun/moon/planet positions, and a clear-and-dark observing score for any location. <a href="/twilight-times/">More cities</a> · <a href="/privacy">Privacy</a>
+    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. See twilight times, sun/moon/planet positions, and a clear-and-dark observing score for any location. <a href="/twilight-times/">More cities</a> · <a href="/about/">About</a> · <a href="${STORE_LINK}">iPhone app</a> · <a href="/privacy">Privacy</a>
   </footer>
 </main>
 <script src="twilight-calc.js" defer></script>
@@ -333,7 +339,7 @@ function hubPage(cities) {
   <p class="lede">Today's civil, nautical, and astronomical dawn &amp; dusk for a curated set of cities. Don't see yours? Open the <a href="/">full app</a> for any location.</p>
 ${sections}
   <footer>
-    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. <a href="/privacy">Privacy</a>
+    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. <a href="/about/">About</a> · <a href="${STORE_LINK}">iPhone app</a> · <a href="/privacy">Privacy</a>
   </footer>
 </main>
 </body>

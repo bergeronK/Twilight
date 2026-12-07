@@ -107,6 +107,25 @@ test('addresses have no .html: what Cloudflare Pages would redirect to', () => {
   }
 });
 
+test('every city page, and the hub, links the About page and the iPhone app', () => {
+  // 2026-12-07, the website plan's Phase 1. These pages are where search
+  // traffic lands; ct=city tells their App Store taps apart in App Analytics.
+  const { APP_STORE_ID, appStoreUrl } = extract(['APP_STORE_ID', 'APP_STORE_PT', 'appStoreUrl']);
+  const want = appStoreUrl('city').replace(/&/g, '&amp;');
+  assert.ok(want.includes('id' + APP_STORE_ID + '?') && want.includes('ct=city'));
+  for (const f of pages.concat('index.html')) {
+    const html = read(f);
+    const store = [...html.matchAll(/href="(https:\/\/apps\.apple\.com[^"]*)"/g)].map(m => m[1]);
+    assert.ok(store.length >= 1 && store.every(u => u === want), f + ': store links are appStoreUrl("city")');
+    assert.match(html, /<footer>[\s\S]*<a href="\/about\/">About<\/a>[\s\S]*>iPhone app<\/a>[\s\S]*<\/footer>/, f + ': in the footer');
+  }
+  assert.match(read('boston-ma.html'), /<p class="explain">Twilyte is also an app for iPhone and iPad[^<]*<a href="https:\/\/apps\.apple\.com[^"]*">get it on the App Store<\/a>\.<\/p>/);
+  // The privacy policy says what the tag is, and names this one.
+  const policy = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  assert.match(policy, /<h2 id="site-pages">/);
+  assert.match(policy, /"city" on the twilight-times pages/);
+});
+
 test('the small grey labels on the pages pass WCAG AA', () => {
   // #7d766a was 4.3:1 on the page's darkest wash; the app moved to #888174.
   for (const f of [...pages, 'index.html']) assert.ok(!read(f).includes('#7d766a'), f);
