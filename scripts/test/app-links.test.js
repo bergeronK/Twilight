@@ -96,6 +96,10 @@ test('the apps carry Capacitor\'s App plugin, in npm, Swift and Gradle', () => {
   assert.match(read('native/ios/App/CapApp-SPM/Package.swift'), /\.product\(name: "CapacitorApp", package: "CapacitorApp"\)/, 'run npm run sync');
   assert.match(read('native/android/capacitor.settings.gradle'), /include ':capacitor-app'/, 'run npm run sync');
   assert.match(read('native/android/app/capacitor.build.gradle'), /implementation project\(':capacitor-app'\)/);
+  // Its back handling never leaves the app (it only goes back in the web
+  // view's history), and MainActivity's back already does the right thing.
+  // With it on, back from the Console did nothing (CI's emulator, #180).
+  assert.strictEqual(JSON.parse(read('native/capacitor.config.json')).plugins.App.disableBackButtonHandler, true);
 });
 
 test('the iPhone app asks for twilyte.info\'s links, in every build', () => {

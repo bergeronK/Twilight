@@ -25,8 +25,10 @@ public class MainActivity extends BridgeActivity {
      * Settings, the place picker: `twBack` in index.html sends them the
      * Escape they already close on), then goes back from Help or Privacy,
      * and only then leaves the app. Capacitor leaves back to its App plugin,
-     * which Twilyte doesn't use, so without this back left the app from
-     * anywhere, Sky View included.
+     * so without this back left the app from anywhere, Sky View included.
+     * The App plugin is here now for twilyte.info links, with its own back
+     * handling off (disableBackButtonHandler in capacitor.config.json): it
+     * never leaves the app, so leave() below would do nothing.
      */
     private final OnBackPressedCallback back = new OnBackPressedCallback(true) {
         @Override
