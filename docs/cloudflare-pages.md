@@ -110,6 +110,19 @@ CSP blocks that script. Some would also break what the privacy policy says.
 4. Use URL Inspection on `/support` and one city page, and request
    indexing.
 
+## 6. Links that open in the apps
+
+Once `.well-known/` is generated (`scripts/generate-app-links.js`, which
+needs the Apple team ID and the Play signing fingerprint), check:
+
+- `https://twilyte.info/.well-known/apple-app-site-association` answers
+  200 with `Content-Type: application/json`, and no redirect.
+- `https://twilyte.info/.well-known/assetlinks.json` answers 200.
+- The Play Console's Deep links page shows twilyte.info as verified.
+- On an iPhone with the app, a link to `https://twilyte.info/?lat=…` sent in
+  Messages opens the app. (In Safari, a link on twilyte.info to the same
+  site stays in Safari: that's iOS's rule, not a fault.)
+
 ## Going back
 
 In Cloudflare DNS, remove the Pages custom domains, then put GitHub's

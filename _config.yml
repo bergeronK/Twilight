@@ -1,0 +1,5 @@
+# GitHub Pages (Jekyll) leaves out names starting with "." or "_". The apps'
+# link files live in .well-known (scripts/generate-app-links.js), so publish
+# it. _headers stays out: it's for Cloudflare Pages.
+include:
+  - .well-known

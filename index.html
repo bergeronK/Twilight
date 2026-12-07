@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-fD18B+sFART8LEd6gfvy3hvfMqowUgiaxUEdnHWwcyA=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-Nmg36vkR8N7S3v/X+Q1rSNoRSRClKsNhnovjbHxUTy4=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -2416,7 +2416,7 @@ const C = {
 // Bumped with sw.js's CACHE, so a Sensor details screenshot says which build
 // it came from. It sat at v56 for weeks while the app moved on, which made
 // every field report ambiguous.
-const BUILD = "v170";
+const BUILD = "v171";
 const PAGE_BG = "radial-gradient(1200px 760px at 75% -10%, #1b2440 0%, #0a0e1e 45%, #04050d 100%)";
 // In red light mode all three tabs share the red tokens' wash instead: the
 // navy above is blue light, which is what the mode is there to keep out.
@@ -2686,6 +2686,32 @@ function nativeGeo() {
   const c = typeof window !== 'undefined' && window.Capacitor;
   if (!c || !c.Plugins || !c.Plugins.Geolocation || !c.getPlatform || c.getPlatform() === 'web') return null;
   return c.Plugins.Geolocation;
+}
+// twilyte.info links that open in the apps (universal links on iPhone, App
+// Links on Android; the Phase 3 website plan, 2026-12-07). A link to the home
+// page, such as a city page's "Open in Twilyte" (/?lat=…&lon=…&name=…&tz=…)
+// or a guide's /?tab=ephemeris, becomes the same address in the app, which
+// reads it as the web app does. Anything else, or the address already
+// showing, is nothing to do.
+function appLinkHref(url, search) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || u.hostname !== 'twilyte.info' || u.pathname !== '/') return null;
+    return u.search === search ? null : '/' + u.search;
+  } catch (e) { return null; }
+}
+// Listens with Capacitor's App plugin: the link that started the app, and
+// any that arrive while it's open. Each reloads the page at its address, so
+// the place and tab are read exactly as at any start.
+function listenForAppLinks() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.App || !c.getPlatform || !NATIVE_FILES.includes(c.getPlatform())) return;
+  const App = c.Plugins.App;
+  const go = url => { const h = appLinkHref(url, window.location.search); if (h) window.location.replace(h); };
+  try {
+    App.addListener('appUrlOpen', e => go(e && e.url));
+    Promise.resolve(App.getLaunchUrl()).then(r => go(r && r.url), () => {});
+  } catch (e) {}
 }
 function canLocate() {
   return !!(nativeGeo() || (typeof navigator !== 'undefined' && navigator.geolocation));
@@ -11129,6 +11155,7 @@ function TwilightApp() {
 
 /* ---- Mount ---- */
 (function() {
+  listenForAppLinks();
   try {
     ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(TwilightApp));
   } catch(err) { showError(err); }
