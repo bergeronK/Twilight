@@ -24,7 +24,7 @@ const attr = (html, re) => { const x = html.match(re); assert.ok(x, 'missing: ' 
 const visible = html => decode(html.replace(/<head>[\s\S]*?<\/head>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' '));
 
 test('the pages on disk are what the generator writes', () => {
-  assert.deepStrictEqual(PAGE_FILES.sort(), ['about/index.html', 'download/index.html', 'guides/bortle-scale/index.html',
+  assert.deepStrictEqual(PAGE_FILES.sort(), ['about/index.html', 'changelog/index.html', 'download/index.html', 'guides/bortle-scale/index.html',
     'guides/index.html', 'guides/twilight/index.html', 'press/index.html', 'sky/index.html']);
   for (const [f, text] of Object.entries(OUT)) assert.strictEqual(read(f), text, f + ' is stale: run node scripts/generate-site-pages.js');
 });
@@ -94,7 +94,7 @@ test('App Store links use the app\'s id and say where they were tapped', () => {
       campaigns.push(u.searchParams.get('ct'));
     }
   }
-  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'download', 'guide-bortle', 'guide-twilight', 'press', 'sky']);
+  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'changelog', 'download', 'guide-bortle', 'guide-twilight', 'press', 'sky']);
   assert.match(OUT['download/index.html'], /<a [^>]*data-store[^>]*href="https:\/\/apps\.apple\.com/, 'download.js finds the link');
 });
 
@@ -198,4 +198,34 @@ test('/sky/: the next big shower, with the app\'s own peak and Moon', () => {
   assert.match(words(14.8), /up most of the night/);
   assert.match(words(20), /rises late in the evening/);
   assert.match(words(25), /rises only in the small hours/);
+});
+
+test('/changelog/: every version, newest first, the latest the app\'s own', () => {
+  const { RELEASES, longDate } = require('../site/changelog.js');
+  const html = OUT['changelog/index.html'];
+  const ver = v => v.split('.').map(Number);
+  const newer = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  RELEASES.slice(1).forEach((r, i) => assert.ok(newer(RELEASES[i].version, r.version), `${RELEASES[i].version} before ${r.version}`));
+  // A new version in Xcode needs its entry here before it ships.
+  const pbx = read('native/ios/App/App.xcodeproj/project.pbxproj');
+  const marketing = [...new Set([...pbx.matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map(m => m[1]))];
+  assert.deepStrictEqual(marketing, [RELEASES[0].version], 'the newest entry is the version in Xcode');
+  const dates = RELEASES.filter(r => r.date).map(r => r.date);
+  dates.forEach(d => assert.match(d, /^\d{4}-\d{2}-\d{2}$/));
+  assert.deepStrictEqual(dates, dates.slice().sort().reverse(), 'dates newest first');
+  RELEASES.slice(1).forEach(r => assert.ok(r.date, r.version + ': released versions have their date'));
+  for (const r of RELEASES) {
+    assert.ok(r.notes.length >= 1);
+    assert.ok(html.includes(`<section class="release" id="v${r.version.replace(/\./g, '-')}">`), r.version);
+    assert.ok(html.includes(`<h2>${r.version}: ${r.title}</h2>`), r.version);
+    if (r.date) assert.ok(html.includes(`<time datetime="${r.date}">${longDate(r.date)}</time>`));
+  }
+  assert.strictEqual(longDate('2027-01-03'), '3 January 2027');
+  // A dated entry shows its date (1.0 has none until it's out).
+  const cl = require('../site/changelog.js');
+  cl.RELEASES.push({ version: '0.1', date: '2026-01-02', title: 'Test', notes: ['x'] });
+  try {
+    assert.ok(cl({ store: () => '' }).body.includes('<time datetime="2026-01-02">2 January 2026</time>'));
+  } finally { cl.RELEASES.pop(); }
+  for (const f of PAGE_FILES) assert.match(OUT[f], /<a href="\/changelog\/">What’s new<\/a>/, f + ': in the footer');
 });

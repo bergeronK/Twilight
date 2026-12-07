@@ -61,6 +61,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://twilyte.info/changelog/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://twilyte.info/twilight-times/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
