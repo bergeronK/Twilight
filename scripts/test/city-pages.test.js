@@ -130,3 +130,14 @@ test('the small grey labels on the pages pass WCAG AA', () => {
   // #7d766a was 4.3:1 on the page's darkest wash; the app moved to #888174.
   for (const f of [...pages, 'index.html']) assert.ok(!read(f).includes('#7d766a'), f);
 });
+
+test("every city page's text is in the website's Inter (scripts/site/font.js)", () => {
+  const { RANGE } = require('../site/font.js');
+  const r = RANGE.split(',').map(x => x.trim().slice(2).split('-').map(h => parseInt(h, 16))).map(a => [a[0], a[1] ?? a[0]]);
+  const dir = path.join(__dirname, '..', '..', 'twilight-times');
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html'))) {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8').replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ');
+    const bad = [...new Set(text)].filter(c => !r.some(([a, b]) => c.codePointAt(0) >= a && c.codePointAt(0) <= b));
+    assert.deepStrictEqual(bad, [], f);
+  }
+});
