@@ -11,39 +11,21 @@ to 25 MiB each (the repo has under 800, the largest about 1.3 MB).
 Nothing in the app changes, so this can happen before or after the iOS
 release. Do it on a quiet day, not in a launch week.
 
-## Before you start: one decision about addresses
+## Addresses without `.html` (decided 2026-12-07)
 
-**Cloudflare redirects `/page.html` to `/page`.** Pages does this to every
-HTML file, and has no setting to turn it off. (Cloudflare's other static
-host, Workers with static assets, can turn it off with
-`html_handling = "none"`, but then `/` and `/about/` stop serving their
-`index.html` without Worker code in front.) `/`, `/about/`, `/download/`,
-`/press/` and `/twilight-times/` are folders, and stay as they are. These
-change:
+Cloudflare Pages redirects every `/page.html` to `/page`, and has no
+setting to turn that off. (Cloudflare's other static host, Workers with
+static assets, can turn it off with `html_handling = "none"`, but then `/`
+and `/about/` stop serving their `index.html` without Worker code in
+front.) So the site's addresses dropped `.html` first, while still on
+GitHub Pages, which already serves `/support` from `support.html` (#175):
+canonical tags, `og:url`, `sitemap.xml` and the city pages' links name
+`/support`, `/privacy` and `/twilight-times/<city>`. Old `.html` links
+keep working through the redirect.
 
-- `/support.html` and `/privacy.html`
-- the 129 `/twilight-times/<city>.html` pages
-
-Old links keep working through the redirect. The cost is that these pages'
-canonical tags, `og:url` and `sitemap.xml` entries would point at an address
-that redirects, which search engines treat as a mixed signal.
-
-**Recommended: drop `.html` from those addresses first, while still on
-GitHub Pages.** GitHub Pages already serves `/support` from `support.html`,
-so the new addresses work before the move and nothing breaks on the day.
-That is one small PR:
-
-- canonical, `og:url` and sitemap entries without `.html`, in
-  `scripts/generate-city-pages.js`, `support.html` and `privacy.html`
-- the city pages' links to each other, and the site pages' footer links
-- `index.html`'s footer links can stay as they are: the apps load
-  `support.html` and `privacy.html` from inside the app, where only the
-  file name works
-- later, the Support and Privacy Policy URLs in App Store Connect (the old
-  ones keep redirecting, so there's no hurry)
-
-The other choice is to leave everything as it is and let the redirects
-happen. It works, but search results can take longer to settle.
+**Merge #175 before moving.** Still to do whenever convenient: the
+Support and Privacy Policy URLs in App Store Connect and Play Console
+(they redirect meanwhile).
 
 ## 1. Make the Pages project (nothing public changes)
 
@@ -60,7 +42,8 @@ happen. It works, but search results can take longer to settle.
      `content-security-policy: frame-ancestors 'none'` and `x-content-type-options: nosniff`
    - the app loads, Sky View opens, and there are no console errors
    - `/about/`, `/download/`, `/press/`, `/twilight-times/` and one city page load
-   - `/support.html` redirects to `/support`, which loads (see above)
+   - `/support` and `/twilight-times/boston-ma` load, and `/support.html`
+     redirects to `/support`
 
 ## 2. Move the DNS to Cloudflare (mail first)
 
@@ -124,8 +107,8 @@ CSP blocks that script. Some would also break what the privacy policy says.
    Verify. A Domain property covers http, https and www, and survives
    changes of host.
 3. Sitemaps → submit `https://twilyte.info/sitemap.xml`.
-4. If the addresses dropped `.html`, use URL Inspection on `/support` and
-   one city page, and request indexing.
+4. Use URL Inspection on `/support` and one city page, and request
+   indexing.
 
 ## Going back
 

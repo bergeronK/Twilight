@@ -2359,8 +2359,7 @@ golden hour and Sky View second, Find guiding to Orion
   `docs/cloudflare-pages.md`** (2026-12-07, website plan Phase 1): Pages
   project first, then DNS (mail records first), then the custom domain,
   with GitHub Pages kept as the way back. Pages redirects `/x.html` to
-  `/x` with no off switch, so the owner decides first whether to drop
-  `.html` from the canonical addresses. Headers are in `_headers`
+  `/x` with no off switch, so the addresses drop `.html` first (#175). Headers are in `_headers`
   (`headers.test.js`); Jekyll keeps it off GitHub Pages.
 - **The Console's headline says when tonight is cloudy** (owner,
   2026-10-21), in words only: the painting stays clear.
