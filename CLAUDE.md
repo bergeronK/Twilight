@@ -2389,6 +2389,14 @@ golden hour and Sky View second, Find guiding to Orion
   with GitHub Pages kept as the way back. Pages redirects `/x.html` to
   `/x` with no off switch, so the addresses drop `.html` first (#175). Headers are in `_headers`
   (`headers.test.js`); Jekyll keeps it off GitHub Pages.
+- **Addresses drop `.html`** (owner, 2026-12-07), ahead of the move to
+  Cloudflare Pages, which redirects `/x.html` to `/x`. Canonical tags,
+  `og:url`, `sitemap.xml` and the city pages' links name `/support`,
+  `/privacy` and `/twilight-times/<city>`; GitHub Pages already serves
+  those from the `.html` files. The files keep their names. The app's
+  footer and Help's own links keep `.html`: the apps open those files from
+  inside the app, where only the file name works. The App Store and Play
+  listings' URLs still say `.html` and redirect. `city-pages.test.js`.
 - **The Console's headline says when tonight is cloudy** (owner,
   2026-10-21), in words only: the painting stays clear.
 - **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
