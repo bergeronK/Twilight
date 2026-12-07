@@ -34,6 +34,26 @@ function visitorKey(ip) {
   return groups.slice(0, 4).map(g => parseInt(g, 16).toString(16)).join(':') + '::/64';
 }
 
+// Visits to the website's own pages: About, Download, Press, the guides,
+// /sky/ and /changelog/ (the website plan's Phase 4, 2026-12-07). Each page
+// loads a hidden image from /page?p=<its name>, and each load adds one data
+// point, the page's name and nothing else, to Workers Analytics Engine
+// (the PAGES dataset; worker/README.md says how to read it). No IP address
+// or hash of one is used or kept, and nothing is written to KV, whose free
+// allowance of writes the visit count above needs. It counts views, not
+// visitors: a reload counts again.
+const PAGE_NAME = /^(about|download|press|guides|sky|changelog|guides\/[a-z0-9-]{1,40})$/;
+const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless/i;
+function pageToCount(url, headers) {
+  const page = url.searchParams.get('p') || '';
+  if (!PAGE_NAME.test(page)) return null;
+  // Only views on twilyte.info itself: a copy of a page on a developer's
+  // machine or a preview host sends another Referer, or none.
+  if (!/^https:\/\/twilyte\.info\//.test(headers.get('Referer') || '')) return null;
+  if (BOT.test(headers.get('User-Agent') || '')) return null;
+  return page;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -50,6 +70,15 @@ export default {
 
     if (request.method !== 'GET') {
       return new Response('Method not allowed', { status: 405, headers: corsHeaders });
+    }
+
+    // A page view: count it, if it's one, and answer with nothing.
+    if (new URL(request.url).pathname === '/page') {
+      const page = pageToCount(new URL(request.url), request.headers);
+      try {
+        if (page && env.PAGES) env.PAGES.writeDataPoint({ blobs: [page], indexes: [page] });
+      } catch (e) { /* a view not counted is no error to the page */ }
+      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     }
 
     try {

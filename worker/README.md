@@ -12,6 +12,13 @@ by their IP address: the first request from an unseen IP adds one to the
 total, later requests don't. `OPTIONS` answers the CORS preflight; anything
 else is `405`.
 
+`GET /page?p=<name>` counts one view of one of the website's own pages
+(since 2026-12-07, the website plan's Phase 4). Each page loads it as a
+hidden image. `<name>` is `about`, `download`, `press`, `guides`, `sky`,
+`changelog` or `guides/<slug>`; anything else, a `Referer` that isn't
+`https://twilyte.info/…`, or a crawler's user agent counts nothing. It
+always answers `204` with no body.
+
 ## What it stores
 
 In the `TWILIGHT-VISITORS` KV namespace (bound as `VISITORS`):
@@ -53,6 +60,27 @@ times. With the old 1-year TTL, a returning visitor on an unchanged IP was
 counted once a year, so the total now grows noticeably faster than it did.
 The header labels it accordingly: "358 visits", not "358 visitors".
 
+### Page views
+
+In Workers Analytics Engine, dataset `twilyte_pages` (bound as `PAGES`): one
+data point per view, holding the page's name and nothing else. No IP, no
+hash, no KV write. Analytics Engine keeps data points for three months.
+These are views, not visitors: a reload counts again. KV was not used
+because its free plan allows about 1,000 writes a day across the account,
+and the visit count above needs them.
+
+To read the last 30 days, with an API token that has Account Analytics Read
+(Cloudflare dashboard, My Profile, API Tokens):
+
+```
+curl "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/analytics_engine/sql" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d "SELECT blob1 AS page, SUM(_sample_interval) AS views
+      FROM twilyte_pages
+      WHERE timestamp > NOW() - INTERVAL '30' DAY
+      GROUP BY page ORDER BY views DESC"
+```
+
 ## Deploying from here
 
 First deployed from this repo on 2026-09-22 (version `0bba4ff8`); the code
@@ -70,7 +98,10 @@ in the dashboard is now this code. Run from `worker/`:
    a missing one makes the Worker refuse to count at all (`500`) rather than
    hash with nothing.
 
-2. `npx wrangler deploy`
+2. `npx wrangler deploy`. The first deploy with the `PAGES` binding creates
+   the `twilyte_pages` dataset. **Deploy this before the pages that load
+   `/page` go live**: the Worker before it treats any path as `/`, so each
+   page view would count as a visit in the app's total.
 
 `wrangler.toml`'s `compatibility_date` was not recorded at the original
 dashboard deploy; see the comment there.

@@ -41,7 +41,15 @@ test('each page locks itself down and runs no inline code', () => {
     assert.doesNotMatch(csp, /frame-ancestors/, f + ': ignored in a meta tag; it belongs in _headers');
     for (const s of html.match(/<script\b[^>]*>[\s\S]*?<\/script>/g) || []) assert.match(s, /^<script src="\/assets\/[a-z-]+\.js" defer><\/script>$/, f);
     assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+="/i, f + ': no inline style or handlers');
-    assert.doesNotMatch(html, /https?:\/\/(?!twilyte\.info\/|apps\.apple\.com\/|play\.google\.com\/)/, f + ': nothing from other sites');
+    assert.match(csp, /img-src 'self' https:\/\/twilight-counter\.ken-b39\.workers\.dev;/, f + ': images only from here and the counter');
+    // The one thing from elsewhere: the page-view count, a hidden image
+    // naming only this page, at the end of the body.
+    const slug = f.replace(/\/index\.html$/, '');
+    const count = `<img class="count" src="${gen.COUNTER}/page?p=${slug}" alt="" width="1" height="1" />`;
+    assert.strictEqual(html.split(gen.COUNTER).length - 1, 2, f + ': the counter in the CSP and the image, nowhere else');
+    assert.ok(html.includes(count + '\n'), f + ': ' + count);
+    assert.ok(html.indexOf(count) > html.indexOf('</footer>'), f + ': after the content');
+    assert.doesNotMatch(html.replace(count, '').replace(/content="default-src[^"]*"/, ''), /https?:\/\/(?!twilyte\.info\/|apps\.apple\.com\/|play\.google\.com\/)/, f + ': nothing else from other sites');
     assert.doesNotMatch(html, /href="[^"]*\.html"/, f + ': addresses without .html');
   }
 });
@@ -394,4 +402,17 @@ test('meteor showers: every shower the app knows, with its peak and Moon', () =>
     else if (r[5] <= -10) assert.match(b, /South/, r[0]);
     else if (r[5] >= 30) assert.match(b, /^North/, r[0]);
   }
+});
+
+test('page counts: the Worker counts exactly the pages that ask', () => {
+  // Every page's name is one the Worker's /page takes, and the CSS hides
+  // the image.
+  const src = read('worker/src/index.js');
+  const re = new RegExp(src.match(/const PAGE_NAME = \/(.+)\/;/)[1]);
+  for (const f of PAGE_FILES) assert.ok(re.test(f.replace(/\/index\.html$/, '')), f);
+  assert.match(OUT['assets/site.css'], /\.count\{display:none;\}/);
+  // Privacy says what it is.
+  const privacy = read('privacy.html');
+  assert.match(privacy, /id="page-views"/);
+  assert.match(privacy, /only the name of the\s+page and when, not your IP address or a hash of it/);
 });

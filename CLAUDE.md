@@ -1394,6 +1394,17 @@ stargazer is the default, navigator material is kept whole but folded.
     `npx wrangler login` on the machine). First deployed from the repo
     2026-09-22 (`0bba4ff8`); live as of this writing: `2017aee9`, the /64
     change. `npx wrangler deployments list` shows what is actually live.
+  - **Page views of the site's own pages** (2026-12-07, website plan
+    Phase 4): each generated page ends in a hidden image from the Worker's
+    `/page?p=<name>`, which writes one Workers Analytics Engine data point
+    (dataset `twilyte_pages`, binding `PAGES`) holding the name only: no IP,
+    no hash, no KV write (KV's free writes belong to the visit count). It
+    counts only names matching `PAGE_NAME`, with a `https://twilyte.info/`
+    Referer, from a non-crawler. **Deploy the Worker before the pages that
+    load it go live**: the older Worker treats any path as `/` and would
+    count each page view as an app visit. How to read the counts:
+    `worker/README.md`. A new top-level page needs `PAGE_NAME` widened
+    (`site-pages.test.js` fails until it is); new guides are covered.
   - **Checking the live Worker can inflate the count — every GET is a
     potential visit.** Verify a deploy with `curl -4` from a machine whose
     IPv4 address was already counted: expect `"new":false` and an unchanged

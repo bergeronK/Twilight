@@ -110,3 +110,65 @@ test('preflight is 204, other methods 405', async () => {
   assert.strictEqual((await hit(env, '203.0.113.7', 'OPTIONS')).status, 204);
   assert.strictEqual((await hit(env, '203.0.113.7', 'POST')).status, 405);
 });
+
+// Page views: GET /page?p=<name>, from a page on twilyte.info.
+function ae() { const points = []; return { writeDataPoint: p => points.push(p), points }; }
+async function view(env, p, headers = {}) {
+  const r = await worker.fetch(new Request('https://counter.test/page?p=' + encodeURIComponent(p), {
+    headers: { 'CF-Connecting-IP': '203.0.113.7', Referer: 'https://twilyte.info/', 'User-Agent': 'Mozilla/5.0 (iPhone)', ...headers }
+  }), env);
+  return { status: r.status, body: await r.text(), cache: r.headers.get('Cache-Control') };
+}
+
+test('a page view adds one data point naming the page, and nothing else', async () => {
+  const env = { VISITORS: kv(), IP_SALT: SALT, PAGES: ae() };
+  for (const p of ['about', 'download', 'press', 'guides', 'sky', 'changelog', 'guides/golden-hour', 'guides/meteor-showers-2027']) {
+    const r = await view(env, p);
+    assert.deepStrictEqual(r, { status: 204, body: '', cache: 'no-store' }, p);
+  }
+  assert.deepStrictEqual(env.PAGES.points.map(x => x.blobs), [['about'], ['download'], ['press'], ['guides'], ['sky'], ['changelog'], ['guides/golden-hour'], ['guides/meteor-showers-2027']]);
+  for (const x of env.PAGES.points) {
+    assert.deepStrictEqual(Object.keys(x).sort(), ['blobs', 'indexes']);
+    assert.deepStrictEqual(x.indexes, x.blobs);
+    assert.ok(!JSON.stringify(x).includes('203.0.113'), 'no IP');
+  }
+  // Not a visit, and nothing in KV: no hash, no total.
+  assert.strictEqual(env.VISITORS.puts.length, 0);
+});
+
+test('page views count nothing that isn\'t one', async () => {
+  const env = { VISITORS: kv(), IP_SALT: SALT, PAGES: ae() };
+  for (const p of ['', 'index', 'about/', '/about', 'guides/', 'guides/x/y', 'guides/A', 'twilight-times', 'x'.repeat(50), 'guides/' + 'a'.repeat(41), 'about?x']) {
+    assert.strictEqual((await view(env, p)).status, 204, p);
+  }
+  for (const h of [{ Referer: '' }, { Referer: 'http://localhost:8137/about/' }, { Referer: 'https://twilyte.info.evil.example/' },
+    { Referer: 'http://twilyte.info/' }, { 'User-Agent': 'Googlebot/2.1' }, { 'User-Agent': 'Mozilla/5.0 HeadlessChrome' },
+    { 'User-Agent': 'facebookexternalhit/1.1' }]) {
+    assert.strictEqual((await view(env, 'about', h)).status, 204, JSON.stringify(h));
+  }
+  assert.deepStrictEqual(env.PAGES.points, []);
+  assert.strictEqual(env.VISITORS.puts.length, 0);
+});
+
+test('page views: no dataset, or a failing one, is still a quiet 204', async () => {
+  assert.strictEqual((await view({ VISITORS: kv(), IP_SALT: SALT }, 'about')).status, 204);
+  assert.strictEqual((await view({ VISITORS: kv(), IP_SALT: SALT, PAGES: { writeDataPoint() { throw new Error('x'); } } }, 'about')).status, 204);
+  // Nor does it need the salt: it hashes nothing.
+  const env = { VISITORS: kv(), PAGES: ae() };
+  assert.strictEqual((await view(env, 'about')).status, 204);
+  assert.strictEqual(env.PAGES.points.length, 1);
+});
+
+test('the visit count itself is unchanged by all this', async () => {
+  const env = { VISITORS: kv(), IP_SALT: SALT, PAGES: ae() };
+  const a = await hit(env, '198.51.100.1');
+  assert.deepStrictEqual(a, { status: 200, body: { count: 1, new: true } });
+  assert.deepStrictEqual(env.PAGES.points, []);
+});
+
+test('wrangler.toml binds the dataset the README reads', () => {
+  const toml = fs.readFileSync(path.join(__dirname, '..', '..', 'worker', 'wrangler.toml'), 'utf8');
+  assert.match(toml, /\[\[analytics_engine_datasets\]\]\s*binding = "PAGES"\s*dataset = "twilyte_pages"/);
+  const readme = fs.readFileSync(path.join(__dirname, '..', '..', 'worker', 'README.md'), 'utf8');
+  assert.match(readme, /FROM twilyte_pages/);
+});
