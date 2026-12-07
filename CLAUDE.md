@@ -203,6 +203,15 @@ stargazer is the default, navigator material is kept whole but folded.
   (`support.html#contact`, bundled in the apps): support@twilyte.info
   first, then the GitHub form (`.github/ISSUE_TEMPLATE/feedback.md`).
   It opened the GitHub form directly until 2026-10-21.
+- **The App Store on the website (2026-12-07, the website plan's Phase 0,
+  PR #171; merge only once iOS 1.0 is released).** The plan keeps the web
+  app at `/` and adds marketing pages beside it later. Phase 0 adds Safari's
+  banner (`<meta name="apple-itunes-app">`, no script), an "iPhone app"
+  footer link on the website only (`!window.Capacitor`), and titles that
+  follow the store listing ("Twilyte: Twilight & Night Sky"). Every App
+  Store link is made by `appStoreUrl(campaign)`, an App Store Connect
+  campaign link (`ct` = where it was tapped); `APP_STORE_PT`, the provider
+  token, waits for the owner. `app-store.test.js`.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 
