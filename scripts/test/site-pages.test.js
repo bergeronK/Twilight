@@ -24,7 +24,8 @@ const attr = (html, re) => { const x = html.match(re); assert.ok(x, 'missing: ' 
 const visible = html => decode(html.replace(/<head>[\s\S]*?<\/head>/, '').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' '));
 
 test('the pages on disk are what the generator writes', () => {
-  assert.deepStrictEqual(PAGE_FILES.sort(), ['about/index.html', 'download/index.html', 'press/index.html']);
+  assert.deepStrictEqual(PAGE_FILES.sort(), ['about/index.html', 'download/index.html', 'guides/bortle-scale/index.html',
+    'guides/index.html', 'guides/twilight/index.html', 'press/index.html']);
   for (const [f, text] of Object.entries(OUT)) assert.strictEqual(read(f), text, f + ' is stale: run node scripts/generate-site-pages.js');
 });
 
@@ -93,7 +94,7 @@ test('App Store links use the app\'s id and say where they were tapped', () => {
       campaigns.push(u.searchParams.get('ct'));
     }
   }
-  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'download', 'press']);
+  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'download', 'guide-bortle', 'guide-twilight', 'press']);
   assert.match(OUT['download/index.html'], /<a [^>]*data-store[^>]*href="https:\/\/apps\.apple\.com/, 'download.js finds the link');
 });
 
@@ -129,4 +130,31 @@ test('download.js: which device, and which campaign', () => {
   assert.strictEqual(new URL(withCampaign(href, '?c=reddit')).searchParams.get('ct'), 'reddit');
   assert.strictEqual(new URL(withCampaign(href, '?c=QR-Poster')).searchParams.get('ct'), 'qr-poster');
   for (const s of ['', '?c=', '?c=a%20b', '?c=<x>', '?c=' + 'a'.repeat(41), '?x=reddit']) assert.strictEqual(withCampaign(href, s), href, JSON.stringify(s));
+});
+
+test('guides: listed on the hub, ending in the app, their numbers right', () => {
+  const hub = OUT['guides/index.html'];
+  const guides = PAGE_FILES.filter(f => /^guides\/[^/]+\/index\.html$/.test(f));
+  assert.ok(guides.length >= 2);
+  for (const f of guides) {
+    const html = OUT[f], url = '/' + f.replace('index.html', '');
+    assert.ok(hub.includes(`<a href="${url}">`), f + ' is on the hub');
+    assert.match(html, /<meta property="og:type" content="article" \/>/, f);
+    assert.match(html, /<p class="kicker"><a href="\/guides\/">Guides<\/a><\/p>/, f + ': the way back to the hub');
+    // Each ends in the app: a button into the web app, then the store.
+    assert.match(html, /<div class="actions"><a class="btn primary" href="\/(\?tab=(ephemeris|console|stars))?">[^<]+<\/a><a class="btn" href="https:\/\/apps\.apple\.com/, f);
+  }
+  for (const f of PAGE_FILES) assert.match(OUT[f], /<a href="\/guides\/">Guides<\/a>/, f + ': Guides in the footer');
+  // Where twilight lasts all night at the June solstice: the Sun's lowest
+  // point is (latitude + obliquity - 90)°, so each stage's limit is 90° less
+  // the obliquity less its depth.
+  const tw = visible(OUT['guides/twilight/index.html']);
+  for (const [depth, name] of [[18, 'astronomical'], [12, 'nautical'], [6, 'civil']]) {
+    const lat = Math.round((90 - 23.44 - depth) * 2) / 2;
+    assert.ok(tw.includes(`about ${lat}°`), `${name}: about ${lat}°`);
+  }
+  // The Bortle table: nine classes, faintest stars getting brighter by half a magnitude.
+  const rows = [...OUT['guides/bortle-scale/index.html'].matchAll(/<tr><th scope="row">(\d)<\/th><td>[^<]+<\/td><td>(?:Magnitude )?([\d.]+)/g)];
+  assert.deepStrictEqual(rows.map(r => +r[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  rows.slice(0, 8).forEach((r, i) => assert.strictEqual(+r[2], 7.6 - 0.5 * i, 'class ' + r[1]));
 });
