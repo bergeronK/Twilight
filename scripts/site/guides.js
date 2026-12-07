@@ -8,10 +8,10 @@
  * footer.
  */
 
-module.exports = function guides({ store }) {
+module.exports = function guides({ store, playBtn = () => '' }) {
   const appCta = (href, label, campaign, more = '') => `<section class="block">
   <h2>See it for where you are</h2>
-  <div class="actions"><a class="btn primary" href="${href}">${label}</a><a class="btn" href="${store(campaign)}">Get the iPhone app</a></div>
+  <div class="actions"><a class="btn primary" href="${href}">${label}</a><a class="btn" href="${store(campaign)}">Get the iPhone app</a>${playBtn(campaign)}</div>
   <p class="fine">Twilyte is free, with no account and no ads. It runs in any browser, and on iPhone and iPad from the App Store.</p>${more}
 </section>`;
 

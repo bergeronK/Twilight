@@ -5,9 +5,11 @@
  * on to the App Store; Android and computers see their own way in first.
  * Without this script the page still shows all three, with plain links.
  *
- * ?c=<place> (letters, digits and hyphens, up to 40) replaces the App Store
- * link's campaign tag, so a link posted on Reddit as /download/?c=reddit is
- * counted as Reddit's in App Analytics.
+ * ?c=<place> (letters, digits and hyphens, up to 40) replaces the store
+ * links' campaign tags, so a link posted on Reddit as /download/?c=reddit is
+ * counted as Reddit's in App Analytics, and in the Play Console once the
+ * page has a Google Play link (Phase 3): Android phones then go straight on
+ * to Google Play too.
  */
 function platformOf(nav) {
   // The same test as isIOS in index.html: iPadOS Safari calls itself a Mac,
@@ -21,19 +23,27 @@ function withCampaign(href, search) {
   const c = (new URLSearchParams(search).get('c') || '').toLowerCase();
   if (!/^[a-z0-9-]{1,40}$/.test(c)) return href;
   const u = new URL(href);
-  u.searchParams.set('ct', c);
+  if (u.hostname === 'play.google.com') {
+    // Play reads the campaign from the referrer, itself a query string.
+    const r = new URLSearchParams(u.searchParams.get('referrer') || '');
+    r.set('utm_campaign', c);
+    u.searchParams.set('referrer', r.toString());
+  } else {
+    u.searchParams.set('ct', c);
+  }
   return u.toString();
 }
 
 if (typeof module !== 'undefined') module.exports = { platformOf, withCampaign };
 
 if (typeof document !== 'undefined') {
-  const link = document.querySelector('a[data-store]');
-  if (link) link.href = withCampaign(link.href, location.search);
+  const links = { ios: document.querySelector('a[data-store]'), android: document.querySelector('a[data-play]') };
+  for (const a of Object.values(links)) if (a) a.href = withCampaign(a.href, location.search);
   const platform = platformOf(navigator);
-  if (platform === 'ios' && link) {
+  const go = links[platform];
+  if (go) {
     document.getElementById('redirect-note').hidden = false;
-    location.replace(link.href);
+    location.replace(go.href);
   } else {
     document.documentElement.classList.add('is-' + platform);
   }
