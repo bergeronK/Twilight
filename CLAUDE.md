@@ -2445,6 +2445,16 @@ golden hour and Sky View second, Find guiding to Orion
   listings' URLs still say `.html` and redirect. `city-pages.test.js`.
 - **The Console's headline says when tonight is cloudy** (owner,
   2026-10-21), in words only: the painting stays clear.
+- **The website has a performance budget** (2026-12-07, website plan):
+  every page `generate-site-pages.js` writes loads under 300 KB before it
+  scrolls (HTML, CSS, scripts, favicon, the fonts its text needs, eager
+  images at their widest srcset) and 600 KB in all; one eager image, the
+  rest lazy; scripts `defer`; no character that pulls in `inter-var.woff2`
+  (`site-budget.test.js`, file sizes only). About is the heaviest, at about
+  241 KB first. LCP is measured by hand, not in CI: `node
+  scripts/site-lcp.js` (slow 4G, 4x CPU; budget 2.5 s; About 0.87 s, the
+  rest about 0.6 s on 2026-12-07). Screenshots are WebP at 360 and 640 from
+  `scripts/site-shots.py`.
 - **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
 - **The header count is labelled "visits"**, and counts one per browser per
   24 hours (2026-09-22).
