@@ -88,7 +88,7 @@ for (const { slug } of gen.PAGES) {
 test('About, the heaviest page, is within budget with the hero shot and both fonts counted', () => {
   const b = budget('about');
   const urls = b.first.map(([u]) => u);
-  for (const u of ['/assets/site.css', '/fonts/inter-latin.woff2', '/fonts/cormorant.woff2', '/assets/shots/golden-hour-640.webp']) {
+  for (const u of ['/assets/site.css', '/fonts/inter-site.woff2', '/fonts/cormorant.woff2', '/assets/shots/golden-hour-640.webp']) {
     assert.ok(urls.includes(u), `${u} counted in ${urls.join(', ')}`);
   }
   assert.strictEqual(b.later.length, 4, 'the four other shots load lazily');
@@ -97,7 +97,7 @@ test('About, the heaviest page, is within budget with the hero shot and both fon
 
 test("no page's text pulls in inter-var.woff2 (350 KB, for scripts the pages don't use)", () => {
   for (const { slug } of gen.PAGES) {
-    assert.ok(!budget(slug).first.some(([u]) => /inter-var/.test(u)), `${slug} has a character outside inter-latin's range`);
+    assert.ok(!budget(slug).first.some(([u]) => /inter-var/.test(u)), `${slug} has a character outside inter-site's range`);
   }
 });
 
@@ -114,6 +114,15 @@ test('at most one image per page loads eagerly, and every image has its size', (
 test('scripts never block the first paint', () => {
   for (const { slug } of gen.PAGES) {
     for (const [s] of budget(slug).html.matchAll(/<script [^>]*src=[^>]*>/g)) assert.match(s, / (defer|async)\b/, `${slug}: ${s}`);
+  }
+});
+
+test("the site's Inter is its own small cut, not the app's", () => {
+  const n = size('/fonts/inter-site.woff2');
+  assert.ok(n < 60 * 1024, `inter-site.woff2 is ${kb(n)}`);
+  assert.ok(n < size('/fonts/inter-latin.woff2') / 2, 'under half the app\'s inter-latin.woff2');
+  for (const { slug } of gen.PAGES) {
+    assert.ok(!budget(slug).html.includes('inter-latin'), `${slug} names inter-latin.woff2`);
   }
 });
 
@@ -136,6 +145,6 @@ test('the budget catches what it should (counting checks)', () => {
   assert.strictEqual(text('<p>a &amp; &#x3B1; &#955;<script>x</script></p>').trim(), 'a & α λ');
   const css = fs.readFileSync(path.join(ROOT, 'assets/site.css'), 'utf8');
   const faces = fontFaces(css, '/assets/site.css');
-  assert.deepStrictEqual(faces.map(f => f.url), ['/fonts/inter-latin.woff2', '/fonts/inter-var.woff2', '/fonts/cormorant.woff2']);
+  assert.deepStrictEqual(faces.map(f => f.url), ['/fonts/inter-site.woff2', '/fonts/inter-var.woff2', '/fonts/cormorant.woff2']);
   assert.ok(faces[1].ranges.some(([a, b]) => 0x3b1 >= a && 0x3b1 <= b), 'α would load inter-var');
 });

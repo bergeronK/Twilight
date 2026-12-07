@@ -24,6 +24,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const siteFont = require('./site/font.js');
 
 const ROOT = path.join(__dirname, '..');
 const SITE = 'https://twilyte.info';
@@ -60,7 +61,9 @@ function fontFaces(indexHtml) {
   const inter = indexHtml.match(/@font-face\{font-family:'Inter';[^}]*\}/g) || [];
   const corm = indexHtml.match(/@font-face\{font-family:'Cormorant Garamond';font-style:normal;[^}]*\}/g) || [];
   if (inter.length !== 2 || corm.length !== 1) throw new Error('index.html font faces not as expected');
-  return [...inter, ...corm].map(f => f.replace(/url\(fonts\//g, 'url(../fonts/')).join('\n');
+  // The site's own subset of Inter (scripts/site/font.js) in place of the
+  // app's inter-latin; inter-var and Cormorant as the app has them.
+  return [siteFont.face('fonts/'), inter[1], ...corm].map(f => f.replace(/url\(fonts\//g, 'url(../fonts/')).join('\n');
 }
 
 const CSS = `
@@ -207,7 +210,7 @@ function page({ slug, title, description, current, body, script, ogType }) {
 <meta name="apple-itunes-app" content="app-id=${STORE.id}" />
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/${siteFont.FILE}" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/assets/site.css" />
 </head>
 <body>

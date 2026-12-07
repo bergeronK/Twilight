@@ -38,10 +38,14 @@ test('Inter comes in two parts: the Latin core, and the full font only for the r
   assert.deepStrictEqual(core, parse(sh));
   // The two never overlap, so no character can pull both files.
   for (const [a, b] of rest) assert.ok(!inRanges(a, core) && !inRanges(b, core), `U+${a.toString(16)}`);
-  // The city pages use the same two faces.
+  // The city pages use the website's smaller cut (scripts/site/font.js), a
+  // part of the core, and the same rest.
   // (the generator has two templates: the city pages and their index)
-  const gen = interFaces(read('scripts/generate-city-pages.js'));
-  assert.deepStrictEqual(gen.map(x => x.ranges), [core, rest, core, rest]);
+  const site = parse(require('../site/font.js').RANGE);
+  for (const [a, b] of site) assert.ok(inRanges(a, core) && inRanges(b, core), `U+${a.toString(16)} is in the core`);
+  const city = interFaces(read('twilight-times/boston-ma.html'));
+  assert.deepStrictEqual(city.map(x => x.file), ['fonts/inter-site.woff2', 'fonts/inter-var.woff2']);
+  assert.deepStrictEqual(city.map(x => x.ranges), [site, rest]);
   assert.ok(interFaces(read('twilight-times/boston-ma.html')).length === 2, 'pages regenerated');
   // Preloaded, and precached instead of the full font.
   assert.match(HTML, /<link rel="preload" href="fonts\/inter-latin\.woff2" as="font" type="font\/woff2" crossorigin \/>/);

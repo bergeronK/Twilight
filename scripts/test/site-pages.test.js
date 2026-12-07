@@ -110,8 +110,9 @@ test('App Store links use the app\'s id and say where they were tapped', () => {
 });
 
 test('the words: curly apostrophes, nothing not yet true, and in the small font', () => {
-  const faces = [...INDEX.matchAll(/@font-face\{font-family:'Inter';[^}]*unicode-range:([^;]+);\}/g)];
-  const core = faces[0][1].split(',').map(x => x.trim().replace(/^U\+/, '').split('-').map(h => parseInt(h, 16))).map(a => [a[0], a[1] ?? a[0]]);
+  // The website's own cut of Inter (scripts/site/font.js): anything outside
+  // it would show in the phone's own sans-serif.
+  const core = require('../site/font.js').RANGE.split(',').map(x => x.trim().replace(/^U\+/, '').split('-').map(h => parseInt(h, 16))).map(a => [a[0], a[1] ?? a[0]]);
   const inCore = cp => core.some(([a, b]) => cp >= a && cp <= b);
   const css = OUT['assets/site.css'];
   const shown = [...css.matchAll(/content:'([^']*)'/g)].map(x => x[1].replace(/\\([0-9a-f]{4})/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))));
@@ -121,9 +122,11 @@ test('the words: curly apostrophes, nothing not yet true, and in the small font'
     assert.doesNotMatch(text, /'/, f + ': use ’');
     assert.doesNotMatch(text, /free forever|space station|\bISS\b|northern lights|aurora/i, f + ': the launch kit\'s not-yet list');
     const bad = [...new Set(text + shown.join(''))].filter(c => !inCore(c.codePointAt(0)));
-    assert.deepStrictEqual(bad.map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()), [], f + ': outside inter-latin.woff2');
+    assert.deepStrictEqual(bad.map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()), [], f + ': outside inter-site.woff2 (scripts/site/font.js)');
   }
-  assert.match(css, /font-family:'Inter'[^}]*url\(\.\.\/fonts\/inter-latin\.woff2\)/, 'the app\'s fonts, from assets/');
+  assert.match(css, /font-family:'Inter'[^}]*url\(\.\.\/fonts\/inter-site\.woff2\)/, 'the site\'s Inter, from assets/');
+  assert.match(css, /font-family:'Inter'[^}]*url\(\.\.\/fonts\/inter-var\.woff2\)/, 'the full font for the rest, as the app has it');
+  assert.doesNotMatch(css, /inter-latin/, 'not the app\'s 138 KB cut');
 });
 
 test('download.js: which device, and which campaign', () => {

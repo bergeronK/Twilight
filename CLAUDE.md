@@ -2451,10 +2451,18 @@ golden hour and Sky View second, Find guiding to Orion
   images at their widest srcset) and 600 KB in all; one eager image, the
   rest lazy; scripts `defer`; no character that pulls in `inter-var.woff2`
   (`site-budget.test.js`, file sizes only). About is the heaviest, at about
-  241 KB first. LCP is measured by hand, not in CI: `node
+  153 KB first (241 KB before the site had its own Inter, below). LCP is measured by hand, not in CI: `node
   scripts/site-lcp.js` (slow 4G, 4x CPU; budget 2.5 s; About 0.87 s, the
   rest about 0.6 s on 2026-12-07). Screenshots are WebP at 360 and 640 from
   `scripts/site-shots.py`.
+- **The website has its own cut of Inter** (2026-12-07): `fonts/inter-site.woff2`,
+  50 KB to the app's 138 KB `inter-latin.woff2`: Latin-1, Latin Extended-A
+  and the signs the pages use (`RANGE` in `scripts/site/font.js`), weights
+  400 to 700, both optical sizes. `assets/site.css` and the city pages use
+  it; the app, its service worker and the native apps keep `inter-latin`. A
+  character outside `RANGE` would show in the phone's own font, so the site
+  and city tests fail on one: add it to `RANGE` and run
+  `python3 scripts/site-font.py` (needs fonttools and brotli).
 - **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
 - **The header count is labelled "visits"**, and counts one per browser per
   24 hours (2026-09-22).
