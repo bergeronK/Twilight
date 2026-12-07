@@ -142,7 +142,7 @@ test('page views count nothing that isn\'t one', async () => {
     assert.strictEqual((await view(env, p)).status, 204, p);
   }
   for (const h of [{ Referer: '' }, { Referer: 'http://localhost:8137/about/' }, { Referer: 'https://twilyte.info.evil.example/' },
-    { Referer: 'http://twilyte.info/' }, { 'User-Agent': 'Googlebot/2.1' }, { 'User-Agent': 'Mozilla/5.0 HeadlessChrome' },
+    { Referer: 'http://twilyte.info/' }, { Referer: 'https://evil.example/?u=https://twilyte.info/' }, { 'User-Agent': 'Googlebot/2.1' }, { 'User-Agent': 'Mozilla/5.0 HeadlessChrome' },
     { 'User-Agent': 'facebookexternalhit/1.1' }]) {
     assert.strictEqual((await view(env, 'about', h)).status, 204, JSON.stringify(h));
   }
