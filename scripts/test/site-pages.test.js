@@ -40,6 +40,7 @@ test('each page locks itself down and runs no inline code', () => {
     for (const s of html.match(/<script\b[^>]*>[\s\S]*?<\/script>/g) || []) assert.match(s, /^<script src="\/assets\/[a-z-]+\.js" defer><\/script>$/, f);
     assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+="/i, f + ': no inline style or handlers');
     assert.doesNotMatch(html, /https?:\/\/(?!twilyte\.info\/|apps\.apple\.com\/)/, f + ': nothing from other sites');
+    assert.doesNotMatch(html, /href="[^"]*\.html"/, f + ': addresses without .html');
   }
 });
 
@@ -67,7 +68,8 @@ test('every link and image on the pages is there', () => {
   const css = OUT['assets/site.css'];
   for (const f of PAGE_FILES) {
     for (const [, ref] of OUT[f].matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
-      const file = ref.endsWith('/') ? ref + 'index.html' : ref;
+      // /x is x.html: GitHub Pages and Cloudflare Pages both serve it.
+      const file = ref.endsWith('/') ? ref + 'index.html' : /\.[a-z0-9]+$/.test(ref) ? ref : ref + '.html';
       assert.ok(fs.existsSync(path.join(ROOT, file)), `${f}: ${ref} is missing`);
     }
     for (const [, set] of OUT[f].matchAll(/srcset="([^"]*)"/g)) {
