@@ -2,19 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-Nmg36vkR8N7S3v/X+Q1rSNoRSRClKsNhnovjbHxUTy4=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-+RRz6SUaV5CHo6N8bbIgWbQSsMf8ux8ZYeiI5d+DJT0=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-<title>Twilyte — Live Sky Dashboard & Twilight Ephemeris</title>
-<meta name="description" content="Twilyte is a real-time sky dashboard and twilight ephemeris: live sun and moon position, limiting magnitude, sextant windows, and precise civil, nautical, and astronomical dawn & dusk for any location — for stargazing and celestial navigation." />
+<title>Twilyte: Twilight &amp; Night Sky — sunrise, sunset &amp; stargazing</title>
+<meta name="description" content="When it gets dark tonight, how dark your sky gets, and what’s worth going out for: sunrise, sunset, every stage of twilight, and the stars you can see." />
 <meta name="author" content="Twilyte" />
 <link rel="canonical" href="https://twilyte.info/" />
 <!-- Open Graph -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Twilyte" />
-<meta property="og:title" content="Twilyte — Live Sky Dashboard & Twilight Ephemeris" />
-<meta property="og:description" content="Real-time sky dashboard and twilight ephemeris for celestial navigation and stargazing: live sun & moon, limiting magnitude, sextant windows, and precise dawn & dusk." />
+<meta property="og:title" content="Twilyte: Twilight &amp; Night Sky — sunrise, sunset &amp; stargazing" />
+<meta property="og:description" content="When it gets dark tonight, how dark your sky gets, and what’s worth going out for: sunrise, sunset, every stage of twilight, and the stars you can see." />
 <meta property="og:url" content="https://twilyte.info/" />
 <meta property="og:image" content="https://twilyte.info/og-image.png" />
 <meta property="og:image:width" content="1200" />
@@ -22,8 +22,8 @@
 <meta property="og:image:alt" content="Twilyte — live sky dashboard and twilight ephemeris" />
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Twilyte — Live Sky Dashboard & Twilight Ephemeris" />
-<meta name="twitter:description" content="Real-time sky dashboard and twilight ephemeris for celestial navigation and stargazing." />
+<meta name="twitter:title" content="Twilyte: Twilight &amp; Night Sky — sunrise, sunset &amp; stargazing" />
+<meta name="twitter:description" content="When it gets dark tonight, how dark your sky gets, and what’s worth going out for: sunrise, sunset, every stage of twilight, and the stars you can see." />
 <meta name="twitter:image" content="https://twilyte.info/og-image.png" />
 <meta name="twitter:image:alt" content="Twilyte — live sky dashboard and twilight ephemeris" />
 <!-- PWA / iOS -->
@@ -36,8 +36,12 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png" />
 <link rel="manifest" href="manifest.json" />
+<!-- Safari's own "Open in the App Store" banner over the page: no script, so
+     no CSP hash, and the native apps' web views ignore it. The id is
+     APP_STORE_ID's in the app script (app-store.test.js holds them equal). -->
+<meta name="apple-itunes-app" content="app-id=6819388363" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"Twilyte","alternateName":"Twilyte — Live Sky Dashboard & Twilight Ephemeris","url":"https://twilyte.info/","description":"Real-time sky dashboard and twilight ephemeris: live sun and moon position, limiting magnitude, sextant windows, and precise civil, nautical, and astronomical dawn & dusk for any location worldwide — for stargazing and celestial navigation.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true}
+{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Twilyte","alternateName":"Twilyte: Twilight & Night Sky","url":"https://twilyte.info/","description":"When it gets dark tonight, how dark your sky gets, and what’s worth going out for: sunrise, sunset, golden and blue hour, civil, nautical and astronomical twilight, and the stars you can see from where you are. For stargazing, and for celestial navigation.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true},{"@type":"MobileApplication","name":"Twilyte: Twilight & Night Sky","url":"https://apps.apple.com/app/id6819388363","installUrl":"https://apps.apple.com/app/id6819388363","operatingSystem":"iOS","applicationCategory":"ReferenceApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}
 </script>
 <style>
   /* ---- Self-hosted fonts (no third-party origins; latin subset, system fallback for symbols) ---- */
@@ -1985,6 +1989,21 @@ async function skyBortle(lat, lon, get = lpFetch) {
 // RevenueCat's public SDK keys, one per platform (see "Pro entitlement" below
 // and docs/monetization.md). Here, ahead of prefStore, which reads them.
 const RC_KEYS = { ios: "", android: "" };
+// The iPhone and iPad app on the App Store (2026-12-07, the website plan's
+// Phase 0). Every App Store link the website gives is made here, tagged
+// with where it was tapped: an App Store Connect campaign link, so App
+// Analytics counts store visits and downloads by place without anything
+// running on the page. `ct` names the place; `pt` is the developer
+// account's provider token (App Store Connect, App Analytics, Campaigns,
+// "Generate a campaign link"). While APP_STORE_PT is empty the links still
+// open the app's page; they just aren't counted.
+const APP_STORE_ID = "6819388363";
+const APP_STORE_PT = "";
+function appStoreUrl(campaign) {
+  return "https://apps.apple.com/app/apple-store/id" + APP_STORE_ID + "?" +
+    (APP_STORE_PT ? "pt=" + encodeURIComponent(APP_STORE_PT) + "&" : "") +
+    "ct=" + encodeURIComponent(campaign) + "&mt=8";
+}
 /* ---- Global user preferences (external store, no prop drilling) ---- */
 const prefStore = (() => {
   // pro: the week planner. Everyone has it until the store sells it; then
@@ -2416,7 +2435,7 @@ const C = {
 // Bumped with sw.js's CACHE, so a Sensor details screenshot says which build
 // it came from. It sat at v56 for weeks while the app moved on, which made
 // every field report ambiguous.
-const BUILD = "v171";
+const BUILD = "v172";
 const PAGE_BG = "radial-gradient(1200px 760px at 75% -10%, #1b2440 0%, #0a0e1e 45%, #04050d 100%)";
 // In red light mode all three tabs share the red tokens' wash instead: the
 // navy above is blue light, which is what the mode is there to keep out.
@@ -11148,7 +11167,11 @@ function TwilightApp() {
       React.createElement("span", { style: { display: "flex", alignItems: "center", gap: 6, margin: "-6px 0" } },
         React.createElement("a", { href: "/privacy.html", style: { color: "var(--ink-dim)", display: "inline-flex", alignItems: "center", minHeight: 44, minWidth: 44 } }, "Privacy"),
         React.createElement("span", { "aria-hidden": "true" }, "·"),
-        React.createElement("a", { href: "/support.html", style: { color: "var(--ink-dim)", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, minWidth: 44 } }, "Help"))
+        React.createElement("a", { href: "/support.html", style: { color: "var(--ink-dim)", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, minWidth: 44 } }, "Help"),
+        // The website only: inside the apps it would point at itself.
+        !window.Capacitor && React.createElement(React.Fragment, null,
+          React.createElement("span", { "aria-hidden": "true" }, "·"),
+          React.createElement("a", { href: appStoreUrl("web-footer"), target: "_blank", rel: "noopener noreferrer", "aria-label": "Twilyte for iPhone and iPad, on the App Store", style: { color: "var(--ink-dim)", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, minWidth: 44 } }, "iPhone app")))
     )
   );
 }
