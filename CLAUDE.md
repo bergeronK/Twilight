@@ -225,6 +225,12 @@ stargazer is the default, navigator material is kept whole but folded.
   `assets/shots/*.webp` from `scripts/site-shots.py`. `frame-ancestors`
   can't go in a meta tag; it waits for the Cloudflare `_headers` file.
   `site-pages.test.js`.
+  The twilight-times pages link About and the iPhone app (footer, plus one
+  line on each city page; `ct=city`, via `generate-site-pages.js`'s
+  `storeUrl`). Help (`support.html`) has no store link on purpose: it and
+  `privacy.html` are bundled into both apps (`native/sync-web.js`), where a
+  store link is pointless and naming Android risks App Review 2.3.10.
+  `privacy.html#site-pages` explains the tags.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 
