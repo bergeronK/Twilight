@@ -238,6 +238,11 @@ stargazer is the default, navigator material is kept whole but folded.
   `node scripts/generate-site-pages.js`**: it's fixed, not today's date, so
   the page only changes when someone means it to. About shows the same
   night and links here.
+- **`/changelog/` (2026-12-07, Phase 2).** `RELEASES` in
+  `scripts/site/changelog.js`, newest first. **With each release, add its
+  entry (the App Store "What's New", in plain words) and its date**: the
+  test fails while Xcode's `MARKETING_VERSION` has none. 1.0's date waits
+  for the release.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 
