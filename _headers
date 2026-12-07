@@ -1,0 +1,17 @@
+# Response headers for Cloudflare Pages (docs/cloudflare-pages.md). GitHub
+# Pages ignores this file: Jekyll skips names that start with "_".
+# Limits on Pages: 100 rules, 2,000 characters a line.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+
+# Always check for a new service worker, or an update can wait a day.
+/sw.js
+  Cache-Control: no-cache
+
+# Fonts change rarely and keep their names: a month in the browser's cache.
+# Everything else keeps Pages' default (revalidate on each visit).
+/fonts/*
+  Cache-Control: public, max-age=2592000
