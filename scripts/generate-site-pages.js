@@ -127,6 +127,7 @@ details > :not(summary){margin-top:0;}
 .kicker a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;margin:-14px 0;}
 .article h2{font-size:clamp(24px,3.6vw,30px);margin:40px 0 10px;}
 .article h3{margin:22px 0 8px;}
+.count{display:none;}
 .article ul{margin:0 0 16px;padding-left:1.15em;color:var(--ink-2);}
 .article li{margin:0 0 8px;}
 .article strong{color:var(--ink);font-weight:600;}
@@ -160,7 +161,12 @@ table.data td{color:var(--ink-2);}
 
 // ---- Shared parts -----------------------------------------------------------
 const STAR = '<svg width="15" height="15" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 0l1.7 5.3L14 7l-5.3 1.7L7 14 5.3 8.7 0 7l5.3-1.7z" fill="#d2a04d"/></svg>';
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests";
+// Page views are counted by the visit counter Worker's /page (worker/README.md):
+// a hidden image, so the pages still run no script for it. The Worker keeps
+// only the page's name; privacy.html says so.
+const COUNTER = 'https://twilight-counter.ken-b39.workers.dev';
+const countImg = slug => `<img class="count" src="${COUNTER}/page?p=${slug}" alt="" width="1" height="1" />`;
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' " + COUNTER + "; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests";
 
 function header(current) {
   const item = (href, label, key) => `<a href="${href}"${key === current ? ' aria-current="page"' : ''}>${label}</a>`;
@@ -208,6 +214,7 @@ function page({ slug, title, description, current, body, script, ogType }) {
 ${header(current)}
 ${body}
 ${FOOTER}
+${countImg(slug)}
 ${script ? `<script src="${script}" defer></script>\n` : ''}</body>
 </html>
 `;
@@ -423,7 +430,7 @@ function updateSitemap(xml, today) {
   return xml;
 }
 
-module.exports = { render, updateSitemap, storeUrl, appStore, playUrl, PLAY, PAGES, SITEMAP_ENTRIES };
+module.exports = { COUNTER, render, updateSitemap, storeUrl, appStore, playUrl, PLAY, PAGES, SITEMAP_ENTRIES };
 
 if (require.main === module) {
   for (const [f, text] of Object.entries(render())) {

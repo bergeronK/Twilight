@@ -14,3 +14,9 @@ preview_urls = false
 [[kv_namespaces]]
 binding = "VISITORS"                        # TWILIGHT-VISITORS in the dashboard
 id = "b235e008f29e4e279c74cd1f3be7d5d3"
+
+# Page views of the website's own pages (src/index.js, /page): one data
+# point per view, the page's name only. Read with the SQL API: README.md.
+[[analytics_engine_datasets]]
+binding = "PAGES"
+dataset = "twilyte_pages"
