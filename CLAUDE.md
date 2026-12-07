@@ -225,6 +225,12 @@ stargazer is the default, navigator material is kept whole but folded.
   `assets/shots/*.webp` from `scripts/site-shots.py`. `frame-ancestors`
   can't go in a meta tag; it waits for the Cloudflare `_headers` file.
   `site-pages.test.js`.
+  The twilight-times pages link About and the iPhone app (footer, plus one
+  line on each city page; `ct=city`, via `generate-site-pages.js`'s
+  `storeUrl`). Help (`support.html`) has no store link on purpose: it and
+  `privacy.html` are bundled into both apps (`native/sync-web.js`), where a
+  store link is pointless and naming Android risks App Review 2.3.10.
+  `privacy.html#site-pages` explains the tags.
 - **Guides (2026-12-07, Phase 2; stacked on #172).** `/guides/` and one
   folder per guide, written in `scripts/site/guides.js` (drafted by Claude
   for the owner's edit) and rendered by `generate-site-pages.js`. Each ends
@@ -2412,6 +2418,14 @@ golden hour and Sky View second, Find guiding to Orion
   across (and set `autodiscover` to DNS only) before switching the
   nameservers, and don't turn on Cloudflare Email Routing, whose MX
   records would replace Microsoft's.
+- **Addresses drop `.html`** (owner, 2026-12-07), ahead of the move to
+  Cloudflare Pages, which redirects `/x.html` to `/x`. Canonical tags,
+  `og:url`, `sitemap.xml` and the city pages' links name `/support`,
+  `/privacy` and `/twilight-times/<city>`; GitHub Pages already serves
+  those from the `.html` files. The files keep their names. The app's
+  footer and Help's own links keep `.html`: the apps open those files from
+  inside the app, where only the file name works. The App Store and Play
+  listings' URLs still say `.html` and redirect. `city-pages.test.js`.
 - **The Console's headline says when tonight is cloudy** (owner,
   2026-10-21), in words only: the painting stays clear.
 - **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
