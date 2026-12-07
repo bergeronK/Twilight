@@ -201,11 +201,11 @@ function page(city, slug, all) {
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${title}</title>
 <meta name="description" content="${desc}" />
-<link rel="canonical" href="https://twilyte.info/twilight-times/${slug}.html" />
+<link rel="canonical" href="https://twilyte.info/twilight-times/${slug}" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="${title}" />
 <meta property="og:description" content="${desc}" />
-<meta property="og:url" content="https://twilyte.info/twilight-times/${slug}.html" />
+<meta property="og:url" content="https://twilyte.info/twilight-times/${slug}" />
 <link rel="icon" type="image/png" sizes="64x64" href="../favicon-64.png" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'; upgrade-insecure-requests" />
 <style>
@@ -266,8 +266,8 @@ function page(city, slug, all) {
 
   <p class="explain">Times shown are computed live for ${p} (${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°) using the Sun's position for today's date, in ${city.name}'s own time zone (${city.tz.replace(/_/g, ' ')}), daylight saving included.</p>
 
-${near.length ? `  <p class="explain">Nearby: ${near.map(c => `<a href="${slugify(c)}.html">${place(c)}</a>`).join(' · ')}</p>\n\n` : ''}  <footer>
-    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. See twilight times, sun/moon/planet positions, and a clear-and-dark observing score for any location. <a href="/twilight-times/">More cities</a> · <a href="/privacy.html">Privacy</a>
+${near.length ? `  <p class="explain">Nearby: ${near.map(c => `<a href="${slugify(c)}">${place(c)}</a>`).join(' · ')}</p>\n\n` : ''}  <footer>
+    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. See twilight times, sun/moon/planet positions, and a clear-and-dark observing score for any location. <a href="/twilight-times/">More cities</a> · <a href="/privacy">Privacy</a>
   </footer>
 </main>
 <script src="twilight-calc.js" defer></script>
@@ -286,7 +286,7 @@ function hubPage(cities) {
     const items = byCountry[country]
       .slice()
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map(c => `      <li><a href="${slugify(c)}.html">${place(c)}</a></li>`)
+      .map(c => `      <li><a href="${slugify(c)}">${place(c)}</a></li>`)
       .join('\n');
     return `    <h2>${country}</h2>\n    <ul>\n${items}\n    </ul>`;
   }).join('\n');
@@ -333,7 +333,7 @@ function hubPage(cities) {
   <p class="lede">Today's civil, nautical, and astronomical dawn &amp; dusk for a curated set of cities. Don't see yours? Open the <a href="/">full app</a> for any location.</p>
 ${sections}
   <footer>
-    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. <a href="/privacy.html">Privacy</a>
+    Part of <a href="/">Twilyte</a> — a live sky dashboard and twilight ephemeris for stargazing and celestial navigation. <a href="/privacy">Privacy</a>
   </footer>
 </main>
 </body>
@@ -347,7 +347,7 @@ function updateSitemap(cities) {
   urls.push(`  <url>\n    <loc>https://twilyte.info/twilight-times/</loc>\n    <lastmod>${TODAY}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.5</priority>\n  </url>`);
   for (const c of cities) {
     const slug = slugify(c);
-    urls.push(`  <url>\n    <loc>https://twilyte.info/twilight-times/${slug}.html</loc>\n    <lastmod>${TODAY}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.4</priority>\n  </url>`);
+    urls.push(`  <url>\n    <loc>https://twilyte.info/twilight-times/${slug}</loc>\n    <lastmod>${TODAY}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.4</priority>\n  </url>`);
   }
   // Idempotent: drop any previously-generated twilight-times entries before re-adding.
   const stripped = existing.replace(/\n\s*<url>\s*<loc>https:\/\/twilyte\.info\/twilight-times\/[^<]*<\/loc>[\s\S]*?<\/url>/g, '');

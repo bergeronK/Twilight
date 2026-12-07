@@ -53,7 +53,7 @@ test('the privacy policy and the Help page are linked from the app and bundled i
     assert.ok(sync.includes(`'${f}'`), `${f} bundled into the apps`);
     assert.ok(read('sw.js').includes(`'/${f}'`), `${f} precached for the website`);
   }
-  assert.ok(read('sitemap.xml').includes('<loc>https://twilyte.info/support.html</loc>'));
+  assert.ok(read('sitemap.xml').includes('<loc>https://twilyte.info/support</loc>'));
   const yml = read('.github/workflows/ios-build.yml');
   assert.match(yml, /test -f "\$app\/public\/privacy\.html"/);
   assert.match(yml, /test -f "\$app\/public\/support\.html"/);
@@ -63,7 +63,7 @@ test('the Help page: contact, no scripts, links that resolve, the app’s own wo
   const page = read('support.html');
   assert.match(page, /script-src 'none'/);
   assert.doesNotMatch(page, /<script/);
-  assert.match(page, /<link rel="canonical" href="https:\/\/twilyte\.info\/support\.html" \/>/);
+  assert.match(page, /<link rel="canonical" href="https:\/\/twilyte\.info\/support" \/>/);
   assert.ok(page.includes('https://github.com/bergeronK/Twilight/issues/new?template=feedback.md'), 'a way to get in touch');
   // And one that needs no account (App Review guideline 1.5), on the
   // privacy policy too.

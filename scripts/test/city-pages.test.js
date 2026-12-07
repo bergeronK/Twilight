@@ -63,8 +63,8 @@ test('every city page opens the app on its own place', () => {
     if (near) {
       const hrefs = [...near[1].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
       assert.ok(hrefs.length >= 1 && hrefs.length <= 4, f);
-      hrefs.forEach(h => assert.ok(pages.includes(h), `${f} → ${h}`));
-      assert.ok(!hrefs.includes(f), `${f} lists itself`);
+      hrefs.forEach(h => assert.ok(pages.includes(h + '.html'), `${f} → ${h}`));
+      assert.ok(!hrefs.includes(f.replace(/\.html$/, '')), `${f} lists itself`);
     }
   }
   assert.ok(zones.size >= 40, `${zones.size} time zones`);
@@ -75,10 +75,36 @@ test('slugs are plain, the hub lists every page, the sitemap has them all', () =
   assert.ok(pages.includes('sao-paulo.html') && pages.includes('tromso.html'), 'accents taken off, not dropped');
   const hub = read('index.html');
   const listed = [...hub.matchAll(/<li><a href="([^"]+)">/g)].map(m => m[1]).sort();
-  assert.deepStrictEqual(listed, pages.slice().sort());
+  assert.deepStrictEqual(listed, pages.map(f => f.replace(/\.html$/, '')).sort(), 'linked without .html');
   const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
-  pages.forEach(f => assert.ok(sitemap.includes(`https://twilyte.info/twilight-times/${f}</loc>`), f));
+  pages.forEach(f => assert.ok(sitemap.includes(`https://twilyte.info/twilight-times/${f.replace(/\.html$/, '')}</loc>`), f));
   assert.strictEqual((sitemap.match(/twilight-times\//g) || []).length, pages.length + 1);
+});
+
+test('addresses have no .html: what Cloudflare Pages would redirect to', () => {
+  // 2026-12-07 (docs/cloudflare-pages.md). Pages redirects /x.html to /x, so
+  // canonical tags, og:url, the sitemap and links name /x. GitHub Pages
+  // serves /x from x.html already. The apps still open support.html and
+  // privacy.html by file name, from inside the app.
+  const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
+  assert.deepStrictEqual(sitemap.match(/<loc>[^<]*\.html<\/loc>/g) || [], []);
+  for (const f of [...pages.map(p => path.join('twilight-times', p)), 'support.html', 'privacy.html']) {
+    const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const [, u] of html.matchAll(/<(?:link rel="canonical" href|meta property="og:url" content)="([^"]+)"/g)) {
+      assert.doesNotMatch(u, /\.html$/, f);
+      const file = u.replace('https://twilyte.info/', '') + (u.endsWith('/') ? 'index.html' : '.html');
+      assert.strictEqual(path.normalize(file), path.normalize(f), f + ': canonical names itself');
+    }
+  }
+  // Each link on the city pages without an extension is a page that exists.
+  for (const f of pages.concat('index.html')) {
+    for (const [, h] of read(f).matchAll(/href="([^"#?:]+)"/g)) {
+      if (h.endsWith('/') || /\.[a-z0-9]+$/.test(h)) continue;
+      const file = h.startsWith('/') ? path.join(ROOT, h + '.html') : path.join(DIR, h + '.html');
+      assert.ok(fs.existsSync(file), `${f}: ${h}`);
+    }
+    assert.doesNotMatch(read(f), /href="[^"]*\.html"/, f + ': no .html links');
+  }
 });
 
 test('the small grey labels on the pages pass WCAG AA', () => {
