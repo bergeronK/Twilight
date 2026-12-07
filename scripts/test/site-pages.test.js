@@ -25,7 +25,7 @@ const visible = html => decode(html.replace(/<head>[\s\S]*?<\/head>/, '').replac
 
 test('the pages on disk are what the generator writes', () => {
   assert.deepStrictEqual(PAGE_FILES.sort(), ['about/index.html', 'download/index.html', 'guides/bortle-scale/index.html',
-    'guides/index.html', 'guides/twilight/index.html', 'press/index.html']);
+    'guides/index.html', 'guides/twilight/index.html', 'press/index.html', 'sky/index.html']);
   for (const [f, text] of Object.entries(OUT)) assert.strictEqual(read(f), text, f + ' is stale: run node scripts/generate-site-pages.js');
 });
 
@@ -94,7 +94,7 @@ test('App Store links use the app\'s id and say where they were tapped', () => {
       campaigns.push(u.searchParams.get('ct'));
     }
   }
-  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'download', 'guide-bortle', 'guide-twilight', 'press']);
+  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'download', 'guide-bortle', 'guide-twilight', 'press', 'sky']);
   assert.match(OUT['download/index.html'], /<a [^>]*data-store[^>]*href="https:\/\/apps\.apple\.com/, 'download.js finds the link');
 });
 
@@ -157,4 +157,45 @@ test('guides: listed on the hub, ending in the app, their numbers right', () => 
   const rows = [...OUT['guides/bortle-scale/index.html'].matchAll(/<tr><th scope="row">(\d)<\/th><td>[^<]+<\/td><td>(?:Magnitude )?([\d.]+)/g)];
   assert.deepStrictEqual(rows.map(r => +r[1]), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   rows.slice(0, 8).forEach((r, i) => assert.strictEqual(+r[2], 7.6 - 0.5 * i, 'class ' + r[1]));
+});
+
+test('/sky/: the next big shower, with the app\'s own peak and Moon', () => {
+  const sky = require('../site/sky.js');
+  const html = OUT['sky/index.html'];
+  const [next, after] = sky.upcoming();
+  // The next of the four after AS_OF, peaking no more than a day before it.
+  assert.ok(sky.SHOWERS.includes(next.name));
+  assert.ok(next.peak >= Date.parse(sky.AS_OF + 'T12:00:00Z') - 86400000 && next.peak < after.peak);
+  const night = sky.nightOf(next.peak);
+  assert.ok(html.includes(`<h1>The ${next.name}, ${night}</h1>`));
+  const table = extract(['METEOR_SHOWERS']).METEOR_SHOWERS.find(x => x[0] === next.name);
+  assert.ok(html.includes(`<dd>About ${table[3]} meteors an hour</dd>`), 'the rate from the app\'s table');
+  assert.ok(html.includes(sky.moonWords(next.moon)));
+  assert.ok(html.includes(`Next: the ${after.name}, the night of ${sky.nightOf(after.peak)}.`));
+  // About carries the same night and links here; so does the guides hub.
+  assert.ok(OUT['about/index.html'].includes(`<h2>The ${next.name} peak on the night of ${night}</h2>`));
+  assert.ok(OUT['about/index.html'].includes('<a href="/sky/">') && OUT['guides/index.html'].includes('<a href="/sky/">'));
+  // Through a year, the page walks the four showers in order.
+  const seen = [];
+  for (let d = Date.UTC(2027, 0, 5); d < Date.UTC(2028, 0, 5); d += 7 * 86400000) {
+    const n = sky.upcoming(new Date(d).toISOString().slice(0, 10))[0].name;
+    if (seen[seen.length - 1] !== n) seen.push(n);
+  }
+  assert.deepStrictEqual(seen, ['Lyrids', 'Perseids', 'Geminids', 'Quadrantids']);
+  // Peaks as observers name the night: the 2026 Geminids (14 Dec, 05 UT)
+  // end the night of the 13th; the 2027 Quadrantids (3 Jan, evening UT)
+  // start the night of the 3rd; and across a month.
+  assert.strictEqual(sky.nightOf(Date.UTC(2026, 11, 14, 5)), '13–14 December 2026');
+  assert.strictEqual(sky.nightOf(Date.UTC(2026, 11, 14, 11, 59)), '13–14 December 2026', 'morning UT');
+  assert.strictEqual(sky.nightOf(Date.UTC(2026, 11, 14, 12)), '14–15 December 2026', 'from noon UT');
+  assert.strictEqual(sky.nightOf(Date.UTC(2027, 0, 3, 18)), '3–4 January 2027');
+  assert.strictEqual(sky.nightOf(Date.UTC(2027, 0, 1, 3)), '31 December – 1 January 2027');
+  // The Moon in words, through a month.
+  const words = age => sky.moonWords({ age, illum: (1 - Math.cos(age / 29.53 * 2 * Math.PI)) / 2 });
+  assert.match(words(0.5), /new/);
+  assert.match(words(4.6), /crescent, \d+% lit, and sets in the evening/);
+  assert.match(words(9), /sets around midnight/);
+  assert.match(words(14.8), /up most of the night/);
+  assert.match(words(20), /rises late in the evening/);
+  assert.match(words(25), /rises only in the small hours/);
 });

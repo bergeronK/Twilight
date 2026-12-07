@@ -236,6 +236,14 @@ stargazer is the default, navigator material is kept whole but folded.
   for the owner's edit) and rendered by `generate-site-pages.js`. Each ends
   in the app (`/` or `/?tab=…`) and then the App Store (`ct=guide-<name>`);
   the test recomputes the twilight latitudes and pins the Bortle table.
+- **`/sky/` (2026-12-07, Phase 2).** The next of the Quadrantids, Lyrids,
+  Perseids and Geminids after `AS_OF` in `scripts/site/sky.js`, with the
+  peak night from the app's `showerPeakMs` and the Moon from `moonState`
+  (read out of index.html with `scripts/test/extract.js`), so the page and
+  the app agree. **After each peak, move `AS_OF` on and run
+  `node scripts/generate-site-pages.js`**: it's fixed, not today's date, so
+  the page only changes when someone means it to. About shows the same
+  night and links here.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 

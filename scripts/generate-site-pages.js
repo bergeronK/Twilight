@@ -203,6 +203,8 @@ const INDEX = read('index.html');
 const STORE = appStore(INDEX);
 const store = c => storeUrl(STORE, c).replace(/&/g, '&amp;');
 
+const SKY = require('./site/sky.js')({ store });
+
 const ABOUT = {
   slug: 'about', current: 'about',
   title: 'About Twilyte: twilight times and tonight’s sky',
@@ -254,6 +256,12 @@ const ABOUT = {
     <p>A chart of every bright star, planet and galaxy above the horizon, as it is now, and where Jupiter’s moons are.</p>
   </div>
   ${shot('whole-sky', 'The whole-sky chart with the stars, planets and constellations above the horizon.')}
+</section>
+
+<section class="block">
+  <p class="kicker">This season’s sky</p>
+  <h2>${SKY.teaser.replace(/\.$/, '')}</h2>
+  <p><a href="/sky/">When to look, and what the Moon is doing</a></p>
 </section>
 
 <section class="block">
@@ -371,7 +379,7 @@ ${SHOT_LIST.map(([n, label], i) => `    <li><a href="/store-assets/ios/iphone-6.
 </main>`,
 };
 
-const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store })];
+const PAGES = [ABOUT, DOWNLOAD, PRESS, ...require('./site/guides.js')({ store }), SKY.page];
 
 function render() {
   const out = { 'assets/site.css': '/* Written by scripts/generate-site-pages.js: edit there, not here. */\n' + fontFaces(INDEX) + '\n' + CSS.trimStart() };
@@ -380,7 +388,7 @@ function render() {
 }
 
 const SITEMAP_ENTRIES = [['about/', '0.8'], ['download/', '0.5'], ['press/', '0.3'],
-  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6']];
+  ['guides/', '0.6'], ['guides/twilight/', '0.6'], ['guides/bortle-scale/', '0.6'], ['sky/', '0.6']];
 function updateSitemap(xml, today) {
   for (const [p, priority] of SITEMAP_ENTRIES) {
     const loc = `<loc>${SITE}/${p}</loc>`;
