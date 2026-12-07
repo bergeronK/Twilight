@@ -225,6 +225,11 @@ stargazer is the default, navigator material is kept whole but folded.
   `assets/shots/*.webp` from `scripts/site-shots.py`. `frame-ancestors`
   can't go in a meta tag; it waits for the Cloudflare `_headers` file.
   `site-pages.test.js`.
+- **Guides (2026-12-07, Phase 2; stacked on #172).** `/guides/` and one
+  folder per guide, written in `scripts/site/guides.js` (drafted by Claude
+  for the owner's edit) and rendered by `generate-site-pages.js`. Each ends
+  in the app (`/` or `/?tab=…`) and then the App Store (`ct=guide-<name>`);
+  the test recomputes the twilight latitudes and pins the Bortle table.
 - `declutter.test.js` pins both halves: nothing of this returns to the
   Console, and the fold holds all four navigator parts.
 
