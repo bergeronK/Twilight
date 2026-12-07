@@ -2464,6 +2464,16 @@ golden hour and Sky View second, Find guiding to Orion
   and city tests fail on one: add it to `RANGE` and run
   `python3 scripts/site-font.py` (needs fonttools and brotli).
 - **GitHub Pages deploys from `main`** — switched 2026-09-15; see Deploy.
+- **twilyte.info links open in the apps** (2026-12-07, website plan
+  Phase 3): universal links (`App.entitlements`, `applinks:twilyte.info`) and
+  Android App Links (an `autoVerify` intent filter for `https://twilyte.info/`).
+  Only the home page, with any query: `appLinkHref` in index.html turns
+  `https://twilyte.info/?lat=…` into the same address in the app, through
+  Capacitor's App plugin. **The site's half waits for the owner:** put the
+  Apple team ID and the Play app-signing SHA-256 in
+  `scripts/generate-app-links.js` and run it; it writes `.well-known/`
+  (published on GitHub Pages by `_config.yml`, served as JSON by `_headers`).
+  Until then links open in the browser, as before (`app-links.test.js`).
 - **The header count is labelled "visits"**, and counts one per browser per
   24 hours (2026-09-22).
 - **The Worker keeps the salted IP hash for 24 hours**, matching the browser

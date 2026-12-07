@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
+const appLinks = require('../generate-app-links.js');
 const text = fs.readFileSync(path.join(ROOT, '_headers'), 'utf8');
 
 // Pages' format: a path at the start of a line, then indented "Name: value".
@@ -32,6 +33,8 @@ test('the file fits Pages\' limits and names real paths', () => {
   for (const r of rules) {
     assert.match(r.path, /^\//, r.path);
     if (r.path === '/*') continue;
+    // Written once the owner's IDs are in (scripts/generate-app-links.js).
+    if (appLinks.FILES.includes(r.path.slice(1))) continue;
     const p = path.join(ROOT, r.path.replace(/\/\*$/, ''));
     assert.ok(fs.existsSync(p), r.path + ' exists');
   }
@@ -62,4 +65,10 @@ test('GitHub Pages does not publish it', () => {
   assert.ok(!fs.existsSync(path.join(ROOT, '.nojekyll')));
   const cfg = path.join(ROOT, '_config.yml');
   if (fs.existsSync(cfg)) assert.doesNotMatch(fs.readFileSync(cfg, 'utf8'), /^include:.*_headers/m);
+});
+
+test('the apps\' link files are served as JSON, and GitHub Pages publishes them too', () => {
+  assert.strictEqual(rule('/' + appLinks.AASA)['content-type'], 'application/json', 'Apple reads it as JSON; it has no extension');
+  const cfg = fs.readFileSync(path.join(ROOT, '_config.yml'), 'utf8');
+  assert.match(cfg, /^include:\n {2}- \.well-known$/m, 'Jekyll leaves out dot folders otherwise');
 });
