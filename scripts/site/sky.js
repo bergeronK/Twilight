@@ -43,15 +43,47 @@ function nightOf(ms) {
   return `${a} ${MONTHS[first.getUTCMonth()]} – ${b} ${MONTHS[second.getUTCMonth()]} ${second.getUTCFullYear()}`;
 }
 
-// The Moon at the peak, in words: how lit, and when it's out of the way.
+// The Moon at the peak: which part of the night it leaves dark.
+function moonCase(m) {
+  const waxing = m.age < 14.77;
+  if (m.illum < 0.08) return 'new';
+  if (waxing && m.age <= 7.4) return 'sets-evening';
+  if (waxing && m.age <= 11) return 'sets-midnight';
+  if (!waxing && m.age >= 22.1) return 'rises-small-hours';
+  if (!waxing && m.age >= 18.5) return 'rises-late';
+  return 'up-all-night';
+}
+// The same, in words: how lit, and when it's out of the way.
 function moonWords(m) {
-  const pct = Math.round(m.illum * 100), waxing = m.age < 14.77;
-  if (m.illum < 0.08) return 'The Moon is new, so the sky is as dark as your place allows all night.';
-  if (waxing && m.age <= 7.4) return `The Moon is a crescent, ${pct}% lit, and sets in the evening, leaving the rest of the night dark.`;
-  if (waxing && m.age <= 11) return `The Moon is ${pct}% lit and sets around midnight, so the hours before dawn are dark.`;
-  if (!waxing && m.age >= 22.1) return `The Moon is a crescent, ${pct}% lit, and rises only in the small hours, so the evening is dark.`;
-  if (!waxing && m.age >= 18.5) return `The Moon is ${pct}% lit and rises late in the evening, so the early night is darkest.`;
-  return `The Moon is ${pct}% lit and up most of the night, so only the brighter meteors will show.`;
+  const pct = Math.round(m.illum * 100);
+  return {
+    'new': 'The Moon is new, so the sky is as dark as your place allows all night.',
+    'sets-evening': `The Moon is a crescent, ${pct}% lit, and sets in the evening, leaving the rest of the night dark.`,
+    'sets-midnight': `The Moon is ${pct}% lit and sets around midnight, so the hours before dawn are dark.`,
+    'rises-small-hours': `The Moon is a crescent, ${pct}% lit, and rises only in the small hours, so the evening is dark.`,
+    'rises-late': `The Moon is ${pct}% lit and rises late in the evening, so the early night is darkest.`,
+    'up-all-night': `The Moon is ${pct}% lit and up most of the night, so only the brighter meteors will show.`,
+  }[moonCase(m)];
+}
+// Shorter, for a table: when the night is dark.
+function moonShort(m) {
+  return {
+    'new': 'New Moon: dark all night',
+    'sets-evening': 'Thin crescent, sets early: dark after',
+    'sets-midnight': 'Sets around midnight: dark before dawn',
+    'rises-small-hours': 'Crescent rising late: dark till the small hours',
+    'rises-late': 'Rises late evening: early night darkest',
+    'up-all-night': 'Bright, up most of the night',
+  }[moonCase(m)];
+}
+
+// Every shower the app knows, peaking in `year`, in date order.
+function showersIn(year) {
+  const m = app();
+  return m.METEOR_SHOWERS.map(sh => {
+    const peak = m.showerPeakMs(sh, Date.UTC(year, sh[1] - 1, Math.floor(sh[2])));
+    return { name: sh[0], peak, zhr: sh[3], dec: sh[5], spread: sh[6], moon: m.moonState(new Date(peak), 45, 0) };
+  }).sort((a, b) => a.peak - b.peak);
 }
 
 // The next of the four showers whose peak is no more than a day behind `asOf`.
@@ -113,5 +145,8 @@ module.exports = function sky({ store, playBtn = () => '' }) {
 module.exports.upcoming = upcoming;
 module.exports.nightOf = nightOf;
 module.exports.moonWords = moonWords;
+module.exports.moonCase = moonCase;
+module.exports.moonShort = moonShort;
+module.exports.showersIn = showersIn;
 module.exports.AS_OF = AS_OF;
 module.exports.SHOWERS = SHOWERS;

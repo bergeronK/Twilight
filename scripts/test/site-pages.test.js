@@ -25,7 +25,8 @@ const visible = html => decode(html.replace(/<head>[\s\S]*?<\/head>/, '').replac
 
 test('the pages on disk are what the generator writes', () => {
   assert.deepStrictEqual(PAGE_FILES.sort(), ['about/index.html', 'changelog/index.html', 'download/index.html', 'guides/bortle-scale/index.html',
-    'guides/index.html', 'guides/twilight/index.html', 'press/index.html', 'sky/index.html']);
+    'guides/finding-stars/index.html', 'guides/golden-hour/index.html', 'guides/index.html', 'guides/meteor-showers-2027/index.html',
+    'guides/milky-way/index.html', 'guides/twilight/index.html', 'press/index.html', 'sky/index.html']);
   for (const [f, text] of Object.entries(OUT)) assert.strictEqual(read(f), text, f + ' is stale: run node scripts/generate-site-pages.js');
 });
 
@@ -62,6 +63,7 @@ test('titles, descriptions and links for search and sharing', () => {
   }
   const sitemap = read('sitemap.xml');
   for (const [p] of gen.SITEMAP_ENTRIES) assert.ok(sitemap.includes(`<loc>https://twilyte.info/${p}</loc>`), 'sitemap.xml lists ' + p);
+  for (const f of PAGE_FILES) assert.ok(gen.SITEMAP_ENTRIES.some(([p]) => p === f.replace('index.html', '')), f + ' is in SITEMAP_ENTRIES');
   assert.strictEqual(gen.updateSitemap(sitemap, '2000-01-01'), sitemap, 'adding them again changes nothing');
 });
 
@@ -94,7 +96,8 @@ test('App Store links use the app\'s id and say where they were tapped', () => {
       campaigns.push(u.searchParams.get('ct'));
     }
   }
-  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'changelog', 'download', 'guide-bortle', 'guide-twilight', 'press', 'sky']);
+  assert.deepStrictEqual(campaigns.sort(), ['about-footer', 'about-hero', 'changelog', 'download', 'guide-bortle', 'guide-finding-stars',
+    'guide-golden-hour', 'guide-meteors-2027', 'guide-milky-way', 'guide-twilight', 'press', 'sky']);
   assert.match(OUT['download/index.html'], /<a [^>]*data-store[^>]*href="https:\/\/apps\.apple\.com/, 'download.js finds the link');
 });
 
@@ -253,7 +256,9 @@ test('Google Play: off until the Android app is live, then on every page that se
 
   const live = liveGenerator().render();
   const want = { 'about/index.html': ['about-hero', 'about-footer'], 'download/index.html': ['download'], 'press/index.html': ['press'],
-    'guides/twilight/index.html': ['guide-twilight'], 'guides/bortle-scale/index.html': ['guide-bortle'], 'sky/index.html': ['sky'], 'changelog/index.html': ['changelog'] };
+    'guides/twilight/index.html': ['guide-twilight'], 'guides/bortle-scale/index.html': ['guide-bortle'], 'sky/index.html': ['sky'], 'changelog/index.html': ['changelog'],
+    'guides/golden-hour/index.html': ['guide-golden-hour'], 'guides/milky-way/index.html': ['guide-milky-way'],
+    'guides/finding-stars/index.html': ['guide-finding-stars'], 'guides/meteor-showers-2027/index.html': ['guide-meteors-2027'] };
   for (const [f, campaigns] of Object.entries(want)) {
     const found = [...live[f].matchAll(/href="(https:\/\/play\.google\.com[^"]*)"/g)].map(m => new URL(decode(m[1])));
     for (const u of found) {
@@ -288,4 +293,105 @@ test('download.js: the campaign rides to Google Play in its referrer', () => {
   // And the page script sends each phone to its own store.
   const js = read('assets/download.js');
   assert.match(js, /ios: document\.querySelector\('a\[data-store\]'\), android: document\.querySelector\('a\[data-play\]'\)/);
+});
+
+test('golden and blue hour: the table is the app’s own windows', () => {
+  const g = require('../site/guides.js');
+  const html = OUT['guides/golden-hour/index.html'];
+  const rows = g.photoMinutes();
+  assert.strictEqual(rows.length, g.GOLDEN_PLACES.length);
+  const [golden, blue] = html.split('<h3>Blue hour</h3>');
+  for (const r of rows) {
+    const cells = k => r.days.map(d => `<td>${d[k]} min</td>`).join('');
+    assert.ok(golden.includes(`<tr><th scope="row">${r.label}</th>${cells('golden')}</tr>`), r.label + ': golden');
+    assert.ok(blue.includes(`<tr><th scope="row">${r.label}</th>${cells('blue')}</tr>`), r.label + ': blue');
+  }
+  assert.ok(rows[0].days.every(d => d.blue < 10), 'blue hour under ten minutes at the equator');
+  // Against the app's definitions directly: London's evening at the June
+  // solstice, from the Sun at 6° to 4° below, and 4° to 6° below.
+  const m = extract(['solarParams', 'rad', 'RAD', 'deg', 'sunEvent', 'eventUTC', 'refineCrossing', 'sunAltitude', 'sunHcZn', 'sunRaDec', 'D2R']);
+  const p = m.solarParams(g.METEOR_YEAR, 6, 21), ev = (a) => m.sunEvent(51.5, 0, p, a, false).utc;
+  const london = rows.find(r => r.lat === 51.5).days[1];
+  assert.strictEqual(london.golden, Math.round(ev(-4) - ev(6)));
+  assert.strictEqual(london.blue, Math.round(ev(-6) - ev(-4)));
+  // What the prose says about them holds.
+  const eq = rows[0].days.map(d => d.golden);
+  assert.ok(eq.every(x => x >= 38 && x <= 46), 'about 40 minutes near the equator: ' + eq);
+  assert.ok(rows.every(r => r.days.every((d, i) => i === 0 || d.golden >= r.days[0].golden)), 'longer at the solstices than the equinox');
+  assert.ok(rows.every((r, i) => i === 0 || r.days[0].golden > rows[i - 1].days[0].golden), 'longer further from the equator');
+  const t = visible(html);
+  assert.ok(t.includes('Sun from 6° above the horizon to 4° below') && t.includes('Sun from 4° to 6° below'));
+});
+
+test('the Milky Way: the bright centre’s heights and the darkness agree with the sky', () => {
+  const t = visible(OUT['guides/milky-way/index.html']);
+  // The galactic centre's declination is about −29°: at latitude φ north it
+  // culminates at 90 − φ − 29 degrees.
+  const top = lat => 90 - lat - 28.9;
+  for (const [lat, said] of [[30, 30], [40, 20], [50, 10]]) assert.ok(Math.abs(top(lat) - said) <= 2, `${lat}° north: about ${said}°`);
+  assert.ok(t.includes('about 30° above the horizon at 30° north, 20° at 40° north, and barely 10° at 50° north'));
+  // Astronomical twilight never ends at the June solstice north of 90 − 23.44 − 18.
+  assert.ok(t.includes('North of about 48.5°'));
+  // The Bortle words match the app's own sky descriptions.
+  const words = extract(['BORTLE_SEE']).BORTLE_SEE;
+  assert.ok(words[4].includes('visible but plain') && t.includes('visible but plain'));
+  assert.ok(words[5].includes('faint, and washed out toward the horizon') && t.includes('faint, and washed out towards the horizon'));
+  // The app's own highlight is what the guide points to.
+  assert.ok(read('index.html').includes('"The Milky Way\'s bright centre is up"') && read('index.html').includes("'Worth a look tonight'"));
+  assert.ok(t.includes('Worth a look tonight'));
+});
+
+test('finding stars: the steps name the app’s own buttons', () => {
+  const t = visible(OUT['guides/finding-stars/index.html']);
+  const app = read('index.html');
+  const html = OUT['guides/finding-stars/index.html'];
+  for (const label of ['Open Sky View', 'Find', 'Align']) {
+    assert.ok(html.includes(`<strong>${label}</strong>`), label);
+    assert.ok(app.includes(`'${label}'`) || app.includes(`"${label}"`) || app.includes(`>${label}<`), 'the app has ' + label);
+  }
+  assert.ok(read('support.html').includes('id="sky-view"'), 'the Help link lands');
+  assert.match(OUT['guides/finding-stars/index.html'], /href="\/support#sky-view"/);
+});
+
+test('meteor showers: every shower the app knows, with its peak and Moon', () => {
+  const g = require('../site/guides.js'), sky = require('../site/sky.js');
+  const html = OUT[`guides/meteor-showers-${g.METEOR_YEAR}/index.html`];
+  const table = extract(['METEOR_SHOWERS']).METEOR_SHOWERS;
+  assert.deepStrictEqual(Object.keys(g.BEST_FROM).sort(), table.map(x => x[0]).sort(), 'each has a "best from"');
+  const list = sky.showersIn(g.METEOR_YEAR);
+  assert.strictEqual(list.length, table.length);
+  for (const x of list) {
+    assert.strictEqual(new Date(x.peak).getUTCFullYear(), g.METEOR_YEAR, x.name);
+    const night = sky.nightOf(x.peak).replace(` ${g.METEOR_YEAR}`, '');
+    assert.ok(html.includes(`<tr><th scope="row">${x.name}</th><td>${night}</td><td>${table.find(r => r[0] === x.name)[3]}</td><td>${sky.moonShort(x.moon)}</td>`), x.name);
+  }
+  for (let i = 1; i < list.length; i++) assert.ok(list[i].peak > list[i - 1].peak, 'in date order');
+  // The prose about this year's Moon holds.
+  const by = n => list.find(x => x.name === n);
+  assert.strictEqual(sky.moonCase(by('Quadrantids').moon), 'rises-small-hours');
+  assert.strictEqual(sky.moonCase(by('Eta Aquariids').moon), 'new');
+  assert.strictEqual(sky.moonCase(by('Perseids').moon), 'sets-midnight');
+  assert.ok(by('Geminids').moon.illum > 0.95, 'Geminids under a full Moon');
+  assert.ok(by('Lyrids').moon.illum > 0.9, 'Lyrids under a nearly full one');
+  // The Moon's cases, at their edges (days since new Moon), and the short
+  // words saying the same as the long ones.
+  const at = (illum, age) => sky.moonCase({ illum, age });
+  assert.deepStrictEqual([at(0.05, 2), at(0.3, 7.4), at(0.4, 7.5), at(0.8, 11), at(0.85, 11.1), at(0.99, 15),
+    at(0.85, 18.4), at(0.8, 18.5), at(0.5, 22), at(0.4, 22.1), at(0.05, 28)],
+    ['new', 'sets-evening', 'sets-midnight', 'sets-midnight', 'up-all-night', 'up-all-night',
+      'up-all-night', 'rises-late', 'rises-late', 'rises-small-hours', 'new']);
+  const pair = (illum, age) => [sky.moonShort({ illum, age }), sky.moonWords({ illum, age })];
+  for (const [[short, long], re] of [[pair(0.05, 2), /new/i], [pair(0.3, 5), /sets early|sets in the evening/i],
+    [pair(0.7, 9), /sets around midnight/i], [pair(0.99, 15), /up most of the night/i],
+    [pair(0.8, 20), /rises late/i], [pair(0.2, 25), /small hours/i]]) {
+    assert.match(short, re); assert.match(long, re);
+  }
+  assert.strictEqual(sky.moonShort({ illum: 0.99, age: 15 }), 'Bright, up most of the night');
+  // Best-from follows each radiant: far north only above +60°, south below −10°.
+  for (const r of table) {
+    const b = g.BEST_FROM[r[0]];
+    if (r[5] >= 60) assert.match(b, /Far north/, r[0]);
+    else if (r[5] <= -10) assert.match(b, /South/, r[0]);
+    else if (r[5] >= 30) assert.match(b, /^North/, r[0]);
+  }
 });

@@ -249,6 +249,15 @@ stargazer is the default, navigator material is kept whole but folded.
   entry (the App Store "What's New", in plain words) and its date**: the
   test fails while Xcode's `MARKETING_VERSION` has none. 1.0's date waits
   for the release.
+- **Six guides (2026-12-07, Phase 4)** in `scripts/site/guides.js`: twilight,
+  golden and blue hour, Bortle, the Milky Way, finding stars with your phone,
+  and the year's meteor showers. The golden/blue tables and the showers are
+  worked out with the app's own `photoWindows` and shower maths, so they
+  can't drift from it. **Each December, make next year's meteor guide**: a
+  new page (bump `METEOR_YEAR`, keep the old page's slug in
+  `SITEMAP_ENTRIES` or retire it deliberately), and check the "best chances"
+  prose, which the test pins to that year's Moon. Guides are drafted for the
+  owner's edit; new ones go in `ARTICLES` and `SITEMAP_ENTRIES`.
 - **Google Play on the site (2026-12-07, Phase 3).** `PLAY` in
   `scripts/generate-site-pages.js`. **When the Android app is live on Google
   Play, set `live: true` and run `node scripts/generate-site-pages.js`**:

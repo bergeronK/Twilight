@@ -67,6 +67,30 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://twilyte.info/guides/golden-hour/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://twilyte.info/guides/milky-way/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://twilyte.info/guides/finding-stars/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://twilyte.info/guides/meteor-showers-2027/</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://twilyte.info/twilight-times/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
