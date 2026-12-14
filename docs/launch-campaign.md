@@ -14,20 +14,24 @@ golden and blue hour, parents with curious kids, and sailors.
 
 ## Before you post (15 minutes)
 
-1. **Use the plain link today:** `https://apps.apple.com/app/id6819388363`.
-   App Store Connect's campaign links (Analytics, Acquisition, Campaigns)
-   appear only once the app has analytics data, so not on release day.
-   When they do, make one per channel (`facebook`, `instagram`,
-   `linkedin`, `x`, `reddit`, `hn`) for later posts, and give the provider
-   token (`pt=` in the first link) to the website (`APP_STORE_PT` in
-   `index.html`), so its App Store links count too.
+1. **Post the website's download link, one per channel:**
+   `https://twilyte.info/download/?c=facebook` (and `?c=instagram`,
+   `?c=linkedin`, `?c=x`, `?c=reddit`, `?c=hn`). On an iPhone or iPad it
+   goes straight on to the App Store; on Android or a computer it shows a
+   page with the web app and the iPhone app instead of a store that can't
+   install it. The `c` becomes the App Store campaign tag. App Store
+   Connect's campaign links (Analytics, Acquisition, Campaigns) appear only
+   once the app has analytics data, so not on release day; when they do,
+   give the provider token (`pt=` in the first link) to the website
+   (`APP_STORE_PT` in `index.html`), and these links start being counted
+   by channel.
 2. **Update the promotional text.** It can change any time, with no
    review (170 characters):
    ```
    The longest night of the year comes on 21 December. Twilyte shows when twilight ends where you are, how dark your sky gets and what’s worth a look tonight.
    ```
-3. **Put the link in your Instagram bio.** Instagram doesn't make links
-   in captions clickable.
+3. **Put `https://twilyte.info/download/?c=instagram` in your Instagram
+   bio.** Instagram doesn't make links in captions clickable.
 4. **Line up 10 to 20 friends** to download it today and leave an honest
    rating if they like it. The first ratings and early engagement matter
    most for reach on every platform. Don't offer anything in return:
@@ -38,7 +42,7 @@ golden and blue hour, parents with curious kids, and sailors.
 | When | Where | What |
 |---|---|---|
 | **Mon 14 Dec**, around sunset (about 16:30 local) | Facebook (page and profile), Instagram (carousel and Story), X / Threads / Bluesky | Launch posts below. Posting at dusk lets the post say tonight's own twilight times. |
-| Mon 14 Dec, evening | LinkedIn | Maker's story, below. Put the link in the first comment, not the post: LinkedIn shows posts with links to fewer people. |
+| Mon 14 Dec, evening | LinkedIn | Maker's story, below. Put the link (`https://twilyte.info/download/?c=linkedin`) in the first comment, not the post: LinkedIn shows posts with links to fewer people. |
 | **Tue 15 Dec**, 08:00-10:00 Eastern | Hacker News (Show HN), r/SideProject, r/iOSapps | Draft below. Link the website on HN. |
 | **Wed 16 Dec**, 00:01 Pacific | Product Hunt | Tagline and description below. Gallery: the five carousel images. |
 | Wed 16 to Fri 18 Dec | Astronomy clubs, dark-sky and photography groups on Facebook; r/stargazing; Mastodon | Ask the group admins first. Use the Reddit text below. |
@@ -75,7 +79,7 @@ tonight, as in the App Store shots.
 > 🔴 A red light mode that keeps your night vision
 >
 > It’s free for iPhone and iPad. No account, no ads, no tracking.
-> [link]
+> https://twilyte.info/download/?c=facebook
 >
 > If you try it, I’d love to hear what you think, and a rating helps more than you’d guess. 🙏
 
@@ -91,7 +95,8 @@ tonight, as in the App Store shots.
 >
 > #stargazing #astronomy #nightsky #twilight #goldenhour #bluehour #darksky #milkyway #astrophotography #newapp
 
-**Story:** `story-launch.png` with the link sticker ("Get Twilyte"). A
+**Story:** `story-launch.png` with the link sticker ("Get Twilyte",
+`https://twilyte.info/download/?c=instagram-story`). A
 second frame later in the evening: a screenshot of the app at your own
 place, showing tonight's "Fully dark at …".
 
@@ -115,7 +120,7 @@ place, showing tonight's "Fully dark at …".
 > Twilyte is out today on the App Store 🌅✨
 > When does it get dark tonight? How dark does your sky get? What’s worth going outside for?
 > Free for iPhone and iPad. No account, no ads, no tracking.
-> [link]
+> https://twilyte.info/download/?c=x
 
 ### Reddit (r/iOSapps, r/SideProject, r/stargazing)
 Title: *I made a free app that tells you when it's actually dark tonight, and how dark your sky gets*
@@ -123,7 +128,7 @@ Title: *I made a free app that tells you when it's actually dark tonight, and ho
 >
 > It paints your own sky as it is right now, shows every stage of twilight with a countdown, rates your sky on the Bortle scale from NASA’s night-lights data, suggests up to three things worth seeing tonight, and has a Sky View that names what your phone points at. There’s a red light mode for your night vision.
 >
-> No account, no ads, no analytics; everything is worked out on the phone. Free for iPhone and iPad: [link]. The same app runs in a browser at https://twilyte.info.
+> No account, no ads, no analytics; everything is worked out on the phone. Free for iPhone and iPad: https://twilyte.info/download/?c=reddit. The same app runs in a browser at https://twilyte.info.
 >
 > I’d really like to hear what’s missing or wrong.
 
@@ -145,7 +150,7 @@ Tagline (60): `Twilight times, your sky's darkness, and what to see tonight`
 Description: the Facebook text without the emoji.
 
 ### The solstice (Mon 21 Dec)
-> Tonight is the longest night of the year in the Northern Hemisphere. 🌌 Twilyte shows exactly when it gets dark where you are, and what’s worth looking at once it does. Free on the App Store. [link]
+> Tonight is the longest night of the year in the Northern Hemisphere. 🌌 Twilyte shows exactly when it gets dark where you are, and what’s worth looking at once it does. Free on the App Store. https://twilyte.info/download/?c=solstice
 
 ## What not to say
 
