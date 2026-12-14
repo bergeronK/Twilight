@@ -14,11 +14,13 @@ golden and blue hour, parents with curious kids, and sailors.
 
 ## Before you post (15 minutes)
 
-1. **Make tracked links.** In App Store Connect, go to App Analytics,
-   Acquisition, Campaigns, and generate one link per channel, with the
-   campaign names `facebook`, `instagram`, `linkedin`, `x`, `reddit` and
-   `hn`. A week later App Analytics shows which channels brought downloads.
-   The plain link works too: `https://apps.apple.com/app/id6819388363`
+1. **Use the plain link today:** `https://apps.apple.com/app/id6819388363`.
+   App Store Connect's campaign links (Analytics, Acquisition, Campaigns)
+   appear only once the app has analytics data, so not on release day.
+   When they do, make one per channel (`facebook`, `instagram`,
+   `linkedin`, `x`, `reddit`, `hn`) for later posts, and give the provider
+   token (`pt=` in the first link) to the website (`APP_STORE_PT` in
+   `index.html`), so its App Store links count too.
 2. **Update the promotional text.** It can change any time, with no
    review (170 characters):
    ```
@@ -155,6 +157,8 @@ Description: the Facebook text without the emoji.
 
 ## How to tell what worked
 
-After a week, App Store Connect's App Analytics shows impressions, product
-page views, downloads and the conversion rate, by source and by the
-campaign links above. Keep doing what brought downloads; drop the rest.
+After a week, App Store Connect's Analytics shows impressions, product
+page views, downloads and the conversion rate, by source (App Store
+search, browse, web referrer). The launch posts all share one plain link,
+so they are counted together; the campaign links, once they exist, split
+later posts by channel. Keep doing what brought downloads; drop the rest.
