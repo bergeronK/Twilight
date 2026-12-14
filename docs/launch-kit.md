@@ -1,5 +1,8 @@
 # Launch kit — Twilyte 1.0 (iOS)
 
+**For release day (14 December 2026) use `launch-campaign.md`**, which
+replaces the Geminids material below: they peaked on the 13th.
+
 Written 2026-11-16. App Review had approved build 3 (manual release), and
 the owner wanted the listing at its best and the social posts ready before
 clicking Release This Version.
