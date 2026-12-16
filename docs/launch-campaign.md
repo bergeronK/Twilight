@@ -71,12 +71,11 @@ tonight, as in the App Store shots.
 >
 > I built it to answer the three questions I always had before heading outside at night: when does it actually get dark, how dark does my sky get, and what’s worth looking at tonight?
 >
-> Open it and you see your own sky right now, painted with the twilight’s real colours and the stars you could actually see from where you stand. Then:
-> 🌇 Sunrise, sunset, golden hour, blue hour and every stage of twilight
-> 🌌 How dark your sky gets, from NASA’s satellite measurements of light at night
-> ✨ Up to three things worth a look tonight
-> 📱 Point your phone up and Sky View names the stars
-> 🔴 A red light mode that keeps your night vision
+> What’s in it:
+> 🌅 Console: your sky right now, when it’s truly dark tonight, how dark your sky is, and what’s worth a look
+> 📅 Ephemeris: sunrise, sunset, every stage of twilight, golden and blue hour, and the Moon, for any date and place
+> ✨ Stars: point your phone and Sky View names the stars, planets and constellations; plus the whole-sky chart, Jupiter’s moons and Saturn’s rings
+> 🔴 Red light mode keeps your night vision
 >
 > It’s free for iPhone and iPad. No account, no ads, no tracking.
 > https://twilyte.info/download/?c=facebook
@@ -86,10 +85,10 @@ tonight, as in the App Store shots.
 ### Instagram (carousel caption)
 > Your sky, right now. ✨ Twilyte is out today on the App Store.
 >
-> 🌅 Every stage of twilight, from golden hour to full dark
-> 🌌 How dark your sky gets, from NASA satellite data
-> 📱 Point your phone up and it names the stars
-> 🔴 Red light mode for your night vision
+> 🌅 Console: your sky right now, when it’s truly dark tonight, how dark your sky is, and what’s worth a look
+> 📅 Ephemeris: sunrise, sunset, every stage of twilight, golden and blue hour, and the Moon, for any date and place
+> ✨ Stars: point your phone and Sky View names the stars, planets and constellations; plus the whole-sky chart, Jupiter’s moons and Saturn’s rings
+> 🔴 Red light mode keeps your night vision
 >
 > Free. No account, no ads, no tracking. Link in bio.
 >
@@ -105,7 +104,10 @@ place, showing tonight's "Fully dark at …".
 >
 > It started as a question I kept asking before heading out at night: when does it actually get dark tonight? Sunset is the easy part. The sky goes through three stages of twilight before it’s truly dark, and when that happens depends on where you are and the time of year.
 >
-> Twilyte answers that for your exact place, then goes further: how dark your sky gets (from NASA’s satellite measurements of night lights), what’s worth looking at tonight, and a sky view that names what your phone points at.
+> Twilyte answers that for your exact place, in three tabs:
+> • Console: your sky right now, when it’s truly dark tonight, how dark your sky is (from NASA’s satellite measurements of night lights) and what’s worth a look.
+> • Ephemeris: sunrise, sunset, every stage of twilight, golden and blue hour, and the Moon, for any date and place.
+> • Stars: point your phone and Sky View names the stars, planets and constellations.
 >
 > A few things I cared about while building it:
 > • Accuracy. Sunrise, sunset and twilight times agree with professional astronomy software to within half a minute.
@@ -118,15 +120,22 @@ place, showing tonight's "Fully dark at …".
 
 ### X, Threads, Bluesky (under 280)
 > Twilyte is out today on the App Store 🌅✨
-> When does it get dark tonight? How dark does your sky get? What’s worth going outside for?
-> Free for iPhone and iPad. No account, no ads, no tracking.
+> Console: your sky now, and when it’s truly dark
+> Ephemeris: twilight, Sun and Moon times for any date
+> Stars: point your phone and it names the stars
+> Free for iPhone and iPad. No ads, no tracking.
 > https://twilyte.info/download/?c=x
 
 ### Reddit (r/iOSapps, r/SideProject, r/stargazing)
 Title: *I made a free app that tells you when it's actually dark tonight, and how dark your sky gets*
 > I kept checking three things before going out at night: when astronomical twilight ends, where the Moon is, and whether my sky is dark enough to bother. So I built Twilyte.
 >
-> It paints your own sky as it is right now, shows every stage of twilight with a countdown, rates your sky on the Bortle scale from NASA’s night-lights data, suggests up to three things worth seeing tonight, and has a Sky View that names what your phone points at. There’s a red light mode for your night vision.
+> It has three tabs:
+> - **Console:** your own sky painted as it is right now, every stage of twilight with a countdown, your Bortle class from NASA’s night-lights data, and up to three things worth seeing tonight.
+> - **Ephemeris:** sunrise, sunset, twilight, golden and blue hour and the Moon for any date and place, with a calendar export.
+> - **Stars:** Sky View names what your phone points at, plus a whole-sky chart and Jupiter’s moons and Saturn’s rings as they are tonight.
+>
+> There’s a red light mode for your night vision.
 >
 > No account, no ads, no analytics; everything is worked out on the phone. Free for iPhone and iPad: https://twilyte.info/download/?c=reddit. The same app runs in a browser at https://twilyte.info.
 >
