@@ -19,31 +19,51 @@ old URL, and `/privacy.html` links to it). This file is read automatically at
 the start of every Claude Code session in this repo — keep it current so a
 fresh session (or a Cowork session) never has to re-derive project state.
 
-## Start here: where things stand (2026-11-16)
+## Start here: where things stand (2026-12-21)
 
-- **Live: v170** on twilyte.info (`main` at the merge of #164). No open PRs.
-  Tests: all pass but one known `todo` (the iOS heading at beta 135).
-- **iOS 1.0: build 3 approved by App Review (owner, 2026-11-16)**,
-  manual release, App Store Connect app ID 6819388363. Ask whether
-  Release This Version has been clicked and the EU trader-status question
-  answered. The Xcode project is at Build 3, so the next upload is 4 (and
-  under 100 while the app sells nothing; see `monetization.test.js`).
-- **The store listing for launch (2026-11-16)**: the store name is now
-  **"Twilyte: Twilight & Night Sky"** (owner: twilight is morning and
-  evening, so not "Sunset & Stargazing", tried first; the Home Screen name
-  stays Twilyte), subtitle "Sunrise, sunset & stargazing", new keywords,
-  and captioned screenshots, five per size (`docs/app-store-listing.md`).
-  `docs/launch-kit.md` has the social posts, the Geminids promotional
-  text and the featuring nomination. Ask
-  whether they went into App Store Connect (likely by a developer reject
-  and resubmit, if the approved version's fields were locked).
+- **iOS 1.0 is out on the App Store** (released by 2026-12-17; the
+  campaign was written for 14 Dec), app ID 6819388363, store name
+  "Twilyte: Twilight & Night Sky". The Xcode project is at Build 3, so the
+  next upload is 4 (under 100 while the app sells nothing; see
+  `monetization.test.js`). The website (About, Download, Press, Guides,
+  /sky/, /changelog/: #171-#184) is merged and live on twilyte.info.
+- **App Store search (open, 2026-12-17):** about 6 hours after release the
+  app didn't appear when searching "Twilyte" in the App Store app, though
+  the direct link worked and the iTunes Search API
+  (`itunes.apple.com/search?term=twilyte&country=us&entity=software`)
+  returned `"resultCount":1`. New apps usually show in name search within
+  1-3 days. **Ask the owner whether it shows now**; if not, they contact
+  Apple (App Store Connect, Help, Contact Us, App Store distribution) with
+  the app ID. Also worth checking: Pricing and Availability (an unanswered
+  EU trader-status question keeps it out of the EU). This sandbox can't
+  reach apple.com or itunes.apple.com.
+- **Launch campaign: `docs/launch-campaign.md`, graphics in
+  `store-assets/social/`** (PR #185, draft, not merged; it also replaces
+  the Geminids material in `launch-kit.md`, since they peaked 14 Dec).
+  Posts for Facebook, Instagram (carousel + Story), LinkedIn,
+  X/Threads/Bluesky, Reddit, Show HN, Product Hunt, each describing the
+  three tabs; the schedule runs to 4 Jan (21 Dec solstice post, 23 Dec
+  evening Full Moon). Every post links **`twilyte.info/download/?c=<channel>`**
+  (iPhones go straight to the App Store; `c` becomes the campaign tag).
+  App Store Connect's **campaign links (Analytics, Acquisition, Campaigns)
+  appear only once the app has analytics data**, so not on release day;
+  when they do, the owner sends the provider token (`pt=`) for
+  `APP_STORE_PT` in `index.html` (and the site generator), which makes the
+  `?c=` links count by channel. Promotional text to set (editable any time
+  on the live version's page): the solstice line in the campaign file.
+- **`/changelog/`'s 1.0 entry needs its date** (`RELEASES` in
+  `scripts/site/changelog.js`, `date: null`): confirm the exact release
+  day with the owner, set it, run `node scripts/generate-site-pages.js`.
+- **PR #170** (Twilyte Pro: $4.99, and what goes into it) is open from
+  another session; don't touch it unless asked.
 - **Android**: built, launched and checked in CI's emulator since v168;
   listing in `docs/play-store-listing.md`. Not on Play, never run on a
-  real phone. **Play is on hold until iOS is launched and live** (owner,
-  2026-11-16): don't raise it before then.
+  real phone. **Play was on hold until iOS was live** (owner, 2026-11-16):
+  iOS is live now, so it can be raised again.
 - **Waiting on the owner** (ask about these; don't re-ask the decisions
   listed under "Owner decisions made"):
-  1. Release This Version; the EU trader-status question.
+  1. The EU trader-status question; App Store search (above); the
+     campaign links' provider token.
   2. **The Open-Meteo email: drafted 2026-11-06, not sent** (owner,
      2026-11-16). It asks about commercial use, and must be settled before
      Pro goes on sale. Their answer decides between their paid API and
