@@ -183,6 +183,8 @@ public abstract class TwilyteWidgets extends AppWidgetProvider {
         }
         JSONObject n = s.optJSONArray("nights").optJSONObject(nightAt(s, now));
         v.setTextViewText(R.id.w_place, s.optString("place"));
+        // Too short for all four lines: tonight matters more than the place.
+        v.setViewVisibility(R.id.w_place, w < 230 && h < 124 ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.w_stage, stage == null ? n.optString("dark") : stage.optString("next"));
         v.setTextViewText(R.id.w_time, stage == null ? "" : stage.optString("time"));
         v.setViewVisibility(R.id.w_time, stage == null ? View.GONE : View.VISIBLE);

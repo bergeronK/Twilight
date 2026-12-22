@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.view.View;
@@ -42,6 +43,10 @@ public class WidgetShotsTest {
     }
 
     private View shot(String name, RemoteViews v, int wDp, int hDp) throws Exception {
+        return shot(app, name, v, wDp, hDp);
+    }
+
+    private View shot(Context app, String name, RemoteViews v, int wDp, int hDp) throws Exception {
         final View[] out = new View[1];
         final Exception[] bad = new Exception[1];
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
@@ -79,7 +84,9 @@ public class WidgetShotsTest {
         View v = shot("next-small", TwilyteWidgets.next(app, s, NOW, 160, 160), 160, 160);
         assertEquals("Sunset", text(v, R.id.w_stage));
         assertEquals("17:31", text(v, R.id.w_time));
-        shot("next-short", TwilyteWidgets.next(app, s, NOW, 160, 110), 160, 110);
+        v = shot("next-short", TwilyteWidgets.next(app, s, NOW, 160, 110), 160, 110);
+        View line = v.findViewById(R.id.w_line);
+        assertTrue("tonight's line fits", line.getHeight() > 0 && line.getBottom() <= ((View) line.getParent()).getHeight());
         v = shot("next-wide", TwilyteWidgets.next(app, s, NOW, 330, 160), 330, 160);
         assertEquals("Excellent, 92", text(v, R.id.w_verdict));
         assertEquals(View.VISIBLE, v.findViewById(R.id.w_tonight).getVisibility());
@@ -98,6 +105,17 @@ public class WidgetShotsTest {
         // The forecast is two days old: dark, moonless hours instead.
         v = shot("nights-old", TwilyteWidgets.nights(app, s, NOW + 50 * HOUR, 330, 130), 330, 130);
         assertEquals("Hours dark, no Moon", text(v, R.id.w_unit));
+    }
+
+    /** The pictures the widget picker shows (drawable-nodpi/widget_*_preview.png), at twice the size. */
+    @Test
+    public void previews() throws Exception {
+        Configuration twice = new Configuration(app.getResources().getConfiguration());
+        twice.densityDpi = 320;
+        Context c = app.createConfigurationContext(twice);
+        View v = shot(c, "preview-next", TwilyteWidgets.next(c, data(), NOW, 320, 150), 320, 150);
+        assertEquals(640, v.getWidth());
+        shot(c, "preview-nights", TwilyteWidgets.nights(c, data(), NOW, 320, 130), 320, 130);
     }
 
     @Test

@@ -69,7 +69,7 @@ if [ -d android-widgets ]; then
   python3 scripts/print-pictures.py android-widgets
   echo '::endgroup::'
 fi
-grep -q '^OK (4 tests)' widgets.txt || { echo "the widgets' test failed"; exit 1; }
+grep -q '^OK (5 tests)' widgets.txt || { echo "the widgets' test failed"; exit 1; }
 
 adb logcat -d > android-logcat.txt
 grep -q 'Registering plugin instance: TwilyteShare' android-logcat.txt
