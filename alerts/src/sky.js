@@ -111,7 +111,9 @@ function scoreHours(wx, loc, startMs, endMs) {
     if (alt > -6) continue; // daylight / civil twilight: not observing time
     const m = moonState(d, loc.lat, loc.lon);
     const moonPen = m.alt > 0 ? m.illum * Math.min(1, m.alt / 40) * 2.2 : 0;
-    const c = cloud[i] == null ? 0 : cloud[i];
+    // No figure is no forecast (the far end of the 16 days), not a clear sky.
+    if (cloud[i] == null) continue;
+    const c = cloud[i];
     const hi = high[i] == null ? 0 : high[i];
     const pp = precip[i] == null ? 0 : precip[i];
     const precipFactor = pp >= 60 ? 0.15 : pp >= 30 ? 0.6 : 1;
