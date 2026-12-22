@@ -406,7 +406,8 @@ public class TwilyteCalendarPlugin: CAPPlugin, CAPBridgedPlugin, EKEventEditView
     }
 }
 
-/// The app's web view controller: Capacitor's own, plus the plugins above,
+/// The app's web view controller: Capacitor's own, plus the plugins above
+/// and in AppleServices.swift,
 /// registered before the page loads. Main.storyboard names this class.
 class TwilyteBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
@@ -414,5 +415,7 @@ class TwilyteBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TwilyteSharePlugin())
         bridge?.registerPluginInstance(TwilyteCalendarPlugin())
         bridge?.registerPluginInstance(TwilyteWidgetPlugin())
+        bridge?.registerPluginInstance(TwilyteWeatherPlugin())
+        bridge?.registerPluginInstance(TwilytePlacesPlugin())
     }
 }

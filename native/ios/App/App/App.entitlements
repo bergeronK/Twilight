@@ -6,6 +6,8 @@
 	<array>
 		<string>applinks:twilyte.info</string>
 	</array>
+	<key>com.apple.developer.weatherkit</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.info.twilyte.app</string>

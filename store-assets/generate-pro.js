@@ -9,7 +9,7 @@
  *     for App Store in-app events. Apple asks for no words or logos in them
  *     and lays its own words over the foot.
  *
- * Usage: node store-assets/generate-pro.js [serverUrl] [shots|art]
+ * Usage: node store-assets/generate-pro.js [serverUrl] [shots|art] [--only=nights]
  * Not generate.js's set: that one clears ios/ and holds 1.0's five.
  */
 const path = require('path'), fs = require('fs'), os = require('os');
@@ -36,7 +36,7 @@ const to = (re, more) => async page => {
   await page.waitForTimeout(700);
 };
 const SHOTS = [
-  { name: 'nights', tab: 'console', after: to(/nights ahead/i), head: 'Pick the night.<br>And the place.', sub: 'Two weeks ahead, with Twilyte Pro' },
+  { name: 'nights', tab: 'console', after: to(/nights ahead/i), head: 'Pick the night.<br>And the place.', sub: 'Cloud and Moon, with Twilyte Pro' },
   { name: 'month', tab: 'ephemeris', after: to(/plan the month/i), head: 'The month’s<br>darkest nights', sub: 'Plan the month with Twilyte Pro' },
   { name: 'target', tab: 'stars', after: to(/plan a night/i), head: 'Mars, a galaxy,<br>the Milky Way: when', sub: 'Plan a night with Twilyte Pro' },
 ];
@@ -94,12 +94,14 @@ const ART = [
 module.exports = { AT, PRO, SHOTS, OUT };
 
 if (require.main === module) (async () => {
+  const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
   const what = process.argv.slice(2).find(a => a === 'shots' || a === 'art');
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   if (what !== 'art') {
     const RAW = fs.mkdtempSync(path.join(os.tmpdir(), 'twilyte-pro-'));
     for (const [prefix, d] of Object.entries(sets)) for (const [i, sh] of SHOTS.entries()) {
+      if (only && sh.name !== only) continue;
       const file = `${prefix}-pro-0${i + 1}-${sh.name}.png`;
       await capture(browser, sh.tab, path.join(RAW, file), sh.after, d, AT, PRO);
       await frame(browser, path.join(RAW, file), path.join(OUT, file), d, sh.head, sh.sub);

@@ -117,7 +117,7 @@ test('offline, the Console shows the saved forecast and says how old it is', () 
   const src = declSource('RealtimeTwilight');
   // The failure path falls back to a saved copy (the nearest within 25 km:
   // offline.test.js) instead of blanking the score.
-  assert.match(src, /\.catch\(err => \{\s*try \{ noteSource\(localStorage, 'openmeteo', err\); \} catch \(e\) \{\}\s*if \(seq !== wxSeq\.current\) return;\s*let near = null;\s*try \{ near = nearestWx\(wxSaved\(localStorage\), Date\.now\(\), loc\.lat, loc\.lon\); \} catch \(e\) \{\}\s*if \(near\) \{ setWx\(wxOf\(near\.c\.d\)\); setWxStale\(\{ t: near\.c\.t, km: near\.km \}\);/);
+  assert.match(src, /\.catch\(err => \{\s*try \{ if \(!nativeWeather\(\)\) noteSource\(localStorage, 'openmeteo', err\); \} catch \(e\) \{\}\s*if \(seq !== wxSeq\.current\) return;\s*let near = null;\s*try \{ near = nearestWx\(wxSaved\(localStorage\), Date\.now\(\), loc\.lat, loc\.lon\); \} catch \(e\) \{\}\s*if \(near\) \{ setWx\(wxOf\(near\.c\.d\)\); setWxStale\(\{ t: near\.c\.t, km: near\.km \}\);/);
   // ...and the twilight section's forecast line says how old it is (its
   // words are tested in sky-darkness.test.js).
   assert.match(src, /const wxNote = wx && wxStale \? staleNote\(wxStale\.t, now, wxStale\.km\) : null;/);

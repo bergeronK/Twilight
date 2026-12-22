@@ -243,7 +243,7 @@ test('section titles are headings, styled as they were', () => {
   const SD = new Function('React', 'C', 'skyWord', 'BORTLE_SEE', declSource('SkyDarkness') + '; return SkyDarkness;')(RS, Cst, bortle.skyWord, bortle.BORTLE_SEE);
   const sd = headingFor(SD({ bortle: 5, auto: true, from: 'satellite' }), 'How dark the sky is here');
   assert.strictEqual(sd.t, 'h2'); assert.strictEqual(sd.p.className, 'sr-only', 'no title on screen, one for the headings list');
-  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', declSource('TwilightToday') + '; return TwilightToday;')(RS, Cst, () => '', () => '', {});
+  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', declSource('nativeWeather') + '\n' + declSource('TwilightToday') + '; return TwilightToday;')(RS, Cst, () => '', () => '', {});
   const row = (key, t, past) => ({ key, label: key, t, past });
   const tt = TT({ next: null, now: 5, sched: { when: 'today', dawn: [row('Sunrise', 1, true)], dusk: [row('Sunset', 9, false)] }, fmt: String, sunUp: true, onMore() {} });
   assert.strictEqual(headingFor(tt, 'Twilight today').t, 'h2');

@@ -60,7 +60,8 @@ free preview, and Android sells Pro from its first release.
    one most likely to pay for a working tool.
 
 **And four new ones, built 2026-12-22** (owner's pick):
-5. **14 nights, and your places** (Console, `NightPlanner`): each night
+5. **The nights ahead, and your places** (Console, `NightPlanner`; ten on
+   the iPhone, 14 on the website; tonight and tomorrow are free): each night
    opens to its dark hours, Moon and cloud in thirds; up to eight saved
    places side by side, and the best night and place named, weighing the
    score by the place's Bortle class (`skyWorth`, `bestOuting`).
@@ -130,7 +131,13 @@ the Build field in Xcode). So:
 
 ## Turning it on (1.1)
 
-0. **The forecast's terms, first.** Open-Meteo, which every forecast in
+0. **The forecast's terms: settled for the iPhone (owner, 2026-12-22).**
+   The iPhone app's forecast is Apple's WeatherKit and its place search
+   Apple's too (`AppleServices.swift`), both within the membership, so
+   nothing in it depends on Open-Meteo. **Before the first build that has
+   it, turn WeatherKit on for the App ID** (`native/README.md`). What
+   follows still holds for Android, if it ever sells Pro, for the website
+   and for the alerts Worker. Open-Meteo, which every forecast in
    the app (the week planner, the sunset and sunrise colour, the cloudy
    headline) and the alerts Worker come from, says in its README
    (github.com/open-meteo/open-meteo, read 2026-11-04; open-meteo.com

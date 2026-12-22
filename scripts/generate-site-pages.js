@@ -302,7 +302,7 @@ ${PRO.live ? `<section class="block" id="pro">
   <h2>Plan the next clear, dark night</h2>
   <p>Everything for tonight, where you are, is free. Twilyte Pro is for planning ahead: one purchase, ${PRO.price} in the US, paid once. There’s no subscription.</p>
   <ul class="points">
-    <li><h3>The nights ahead</h3><p>Two weeks scored for cloud and Moon, up to eight places side by side, and this week’s best night and place named.</p></li>
+    <li><h3>The nights ahead</h3><p>Up to ten nights scored for cloud and Moon, up to eight places side by side, and this week’s best night and place named.</p></li>
     <li><h3>Plan the month</h3><p>The darkest nights, the nights the Milky Way is up, and the evenings the Moon sits low in the twilight.</p></li>
     <li><h3>Plan a night</h3><p>A planet, a galaxy, a meteor shower or the Milky Way: when it’s highest tonight, and its best nights in the next two months.</p></li>
     <li><h3>Widgets</h3><p>The next twilight and the week’s nights, on your Home Screen.</p></li>

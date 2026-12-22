@@ -18,7 +18,7 @@ const m = extract(['D2R', 'R2D', 'sin', 'cos', 'asin', 'acos', 'atan2', 'rev', '
   'moonEcliptic', 'moonState', 'moonTopo', 'moonAltSeen', 'moonHP', 'moonSD', 'moonElong', 'starHcZn', 'planetGeo', 'planetAltAz', 'scanCrossings', 'refineCrossing',
   'SUN_THR', 'TWILIGHT_WORDS', 'twilightWord', 'hx', 'toHex', 'lerpC', 'skyColors', 'dtf', 'tzOffset', 'localMidnight', 'dateKey', 'knownTz', 'placeName', 'spotName',
   'scoreHours', 'summarize', 'scoreRating', 'SCORE_SHORT', 'weekOutlook', 'CORE_RA', 'CORE_DEC', 'CORE_UP', 'spansWhere', 'nightsKept', 'nightSkyAt', 'nightSky', 'spanHours', 'longestSpan',
-  'durWords', 'nightWords', 'cloudWords', 'nightICS', 'calendarOf', 'PLACES_FREE', 'PLACES_PRO', 'kmApart', 'planPlaces', 'planKey', 'planFetch', 'planUse', 'keptScores',
+  'durWords', 'nightWords', 'cloudWords', 'nightICS', 'calendarOf', 'PLACES_FREE', 'PLACES_PRO', 'kmApart', 'planPlaces', 'planKey', 'nativeWeather', 'appleLegal', 'appleHours', 'fetchForecasts', 'planFetch', 'planUse', 'keptScores',
   'skyWorth', 'bestOuting', 'WIDGET_DAYS', 'widgetData', 'icsEvents', 'monthNight', 'moonLowEvents', 'moonEventWords', 'nightWorth', 'bestRun', 'bestNights', 'nextNight', 'monthWords',
   'NAV_STARS', 'PLANET_ORDER', 'TARGET_NEEDS', 'needOf', 'targetRuns', 'showerNext', 'showerCount', 'showerWords', 'nightSights', 'METEOR_SHOWERS', 'SPORADIC_HR', 'showerPeakMs', 'showerActivity', 'meteorRate', 'skyLimit', 'limitingMag', 'BORTLE', 'coreWhere', 'savedList', 'widgetScores', 'outingWords', 'planTargets', 'targetAt', 'targetNight', 'comingNight', 'bestTargetNights', 'targetYear', 'targetNightWords', 'targetNever', 'COMPASS16', 'compass16', 'COMPASS_WORDS', 'compassWord', 'theName', 'targetThe', 'capFirst', 'whereWords']);
 const H = 3600000, DAY = 24 * H;

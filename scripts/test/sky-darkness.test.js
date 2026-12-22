@@ -55,7 +55,7 @@ test('before the class is known: a dash, no scale, and why', () => {
 });
 
 test('an old forecast is still said, now on the twilight section’s forecast line', () => {
-  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', `${declSource('TwilightToday')}; return TwilightToday;`)(
+  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', `${declSource('nativeWeather')}\n${declSource('TwilightToday')}; return TwilightToday;`)(
     R, C, () => '', () => '', {});
   const glows = [{ kind: 'set', label: 'Tonight’s sunset', level: 'some', title: 'Some colour possible', detail: 'x' }];
   const base = { next: null, now: 0, sched: { when: 'today', dawn: [], dusk: [] }, fmt: String, sunUp: true, onMore: () => {}, glows };

@@ -8,7 +8,7 @@ been sent.
 
 ## App Store promotional text
 
-### Before Pro, once the forecast's terms are settled (170)
+### Before Pro, with 1.0.1 (170)
 ```
 Coming in spring: Twilyte Pro, for planning ahead. Install Twilyte on your iPhone or iPad before it arrives and Pro stays yours, free. The planners are open now.
 ```
@@ -37,7 +37,7 @@ When does it get dark tonight, how dark does your sky get, and what’s worth go
 
 ```
 Plan ahead, free with this version:
-• The nights ahead: two weeks scored for clear, dark skies, and your places side by side.
+• The nights ahead: up to ten scored for clear, dark skies, and your places side by side.
 • Plan the month: the darkest nights, and the nights the Milky Way is up.
 • Plan a night: when a planet, a galaxy or a meteor shower is at its best.
 • Widgets for the Home Screen and Lock Screen.
@@ -127,7 +127,7 @@ Press kit: https://twilyte.info/press/
 For `RELEASES` in `scripts/site/changelog.js`, version 1.1, titled
 **Twilyte Pro, for planning ahead**:
 
-- The nights ahead: two weeks scored for cloud and Moon, up to eight of your places side by side, and this week's best night and place named.
+- The nights ahead: up to ten scored for cloud and Moon, up to eight of your places side by side, and this week's best night and place named.
 - Plan the month: the darkest nights, the Milky Way's nights, and the evenings the Moon sits low in the twilight.
 - Plan a night: when a planet, a galaxy, a meteor shower or the Milky Way is at its best, tonight and over two months.
 - Widgets for the Home Screen and Lock Screen.

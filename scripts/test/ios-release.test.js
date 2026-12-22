@@ -63,7 +63,9 @@ test('the Help page: contact, no scripts, links that resolve, the app’s own wo
   assert.match(page, /script-src 'none'/);
   assert.doesNotMatch(page, /<script/);
   assert.match(page, /<link rel="canonical" href="https:\/\/twilyte\.info\/support" \/>/);
-  assert.ok(page.includes('https://github.com/bergeronK/Twilight/issues/new?template=feedback.md'), 'a way to get in touch');
+  assert.ok(page.includes('mailto:support@twilyte.info'), 'a way to get in touch');
+  // The owner stays private (2026-12-22): the form's address carries a name.
+  assert.ok(!/github\.com/i.test(page), 'no GitHub address');
   // And one that needs no account (App Review guideline 1.5), on the
   // privacy policy too.
   assert.ok(page.includes('href="mailto:support@twilyte.info"'), 'an email address');

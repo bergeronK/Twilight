@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-CPE5glRkxfunt7DAaZyCuaBRe+cRld42O0kq9mzR3c4=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-Qx6YIcwJG4zd9FKkCrhxu7XarJtwxDsFerKnqW+V/sU=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -2497,7 +2497,7 @@ const C = {
 // Bumped with sw.js's CACHE, so a Sensor details screenshot says which build
 // it came from. It sat at v56 for weeks while the app moved on, which made
 // every field report ambiguous.
-const BUILD = "v173";
+const BUILD = "v174";
 const PAGE_BG = "radial-gradient(1200px 760px at 75% -10%, #1b2440 0%, #0a0e1e 45%, #04050d 100%)";
 // In red light mode all three tabs share the red tokens' wash instead: the
 // navy above is blue light, which is what the mode is there to keep out.
@@ -3799,7 +3799,7 @@ function twilightDay(sunEv, now) {
    for the Sun to light from below, and a clear horizon toward it for the
    light to get through. Thick low cloud either overhead or toward the Sun
    kills it, and a sky with no cloud at all gives a clean glow on the horizon
-   but little colour. That is the whole rule, applied to Open-Meteo's cloud
+   but little colour. That is the whole rule, applied to the forecast's cloud
    layers at the hour here and 150 km toward where the Sun sets or rises. An
    estimate, and it says so. */
 // A point `km` along a great circle from lat/lon on a bearing (degrees).
@@ -3808,6 +3808,62 @@ function pointToward(lat, lon, bearing, km) {
   const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
   const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
   return { lat: +(p2 * R2D).toFixed(2), lon: +(((l2 * R2D + 540) % 360) - 180).toFixed(2) };
+}
+/* ---- Where the forecast comes from (2026-12-22) ----
+   The iPhone app asks Apple's WeatherKit (TwilyteWeather, AppleServices.swift):
+   Open-Meteo's free service isn't for an app that sells something, and a
+   monthly bill can't be paid out of one-time purchases. The website and the
+   Android app ask Open-Meteo. Either way the page gets Open-Meteo's shape,
+   so nothing past here knows which it was, but for the credit. Apple's goes
+   ten days ahead (Open-Meteo's sixteen), and has cloud by height, which the
+   sunset's colour needs, from iOS 18. */
+function nativeWeather() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.TwilyteWeather || !c.getPlatform || c.getPlatform() !== 'ios') return null;
+  return c.Plugins.TwilyteWeather;
+}
+// Apple's page of data sources, which its terms ask to be linked wherever its
+// forecast is shown. The plugin sends the current address with each forecast.
+let appleLegal = 'https://weatherkit.apple.com/legal-attribution.html';
+function appleHours(p) {
+  if (!p || !Array.isArray(p.time) || !p.time.length || !Array.isArray(p.cloud)) return null;
+  const pc = a => a.map(v => Number.isFinite(v) ? Math.round(v * 100) : null);
+  const hourly = { time: p.time.map(t => new Date(t).toISOString().slice(0, 16)), cloud_cover: pc(p.cloud), precipitation_probability: pc(p.rain || []) };
+  if (p.low && p.mid && p.high) Object.assign(hourly, { cloud_cover_low: pc(p.low), cloud_cover_mid: pc(p.mid), cloud_cover_high: pc(p.high) });
+  return { utc_offset_seconds: 0, hourly };
+}
+// One forecast per place, in order (null where Apple had none for one).
+// `openMeteo` is the rest of that request: which hours, how many days.
+async function fetchForecasts(places, openMeteo, get = u => fetch(u), W = nativeWeather()) {
+  if (W) {
+    let d;
+    try { d = await W.hourly({ places: places.map(p => ({ lat: +p.lat, lon: +p.lon })) }); }
+    // As fetch says it, for netWhy.
+    catch (e) { throw e && e.code === 'OFFLINE' ? new TypeError('offline') : e; }
+    if (d && String(d.legal).startsWith('https:')) appleLegal = d.legal;
+    const list = ((d && d.places) || []).map(appleHours);
+    if (!list[0] && places.length === 1 || !list.some(Boolean)) throw new Error('no forecast');
+    return list;
+  }
+  const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${places.map(p => p.lat).join(',')}&longitude=${places.map(p => p.lon).join(',')}&${openMeteo}&timezone=auto`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  return Array.isArray(d) ? d : [d];
+}
+// The credit beside a forecast. Open-Meteo's data is CC BY 4.0, and it asks
+// for one where its data is shown (its README, 2026-11-04). Apple asks for
+// its mark, the link to its sources, and a word that its data was changed.
+// `brief`: after a line that already says it's an estimate.
+function forecastCredit(apple = !!nativeWeather(), brief) {
+  const a = (href, text) => React.createElement("a", { key: href, href, target: "_blank", rel: "noopener noreferrer", style: { color: "inherit" } }, text);
+  if (!apple) return ["Cloud forecast by ", a("https://open-meteo.com/", "Open-Meteo.com"), " (CC BY 4.0)."];
+  if (brief) return [" Twilyte’s own, from ", appleWeatherMark(), ". ", a(appleLegal, "Other data sources"), "."];
+  return ["Cloud forecast from ", appleWeatherMark(), ". The scores and estimates are Twilyte\u2019s own, worked out from it. ", a(appleLegal, "Other data sources"), "."];
+}
+// The mark is Apple's logo, a character only its own fonts have.
+function appleWeatherMark() {
+  return React.createElement("span", { key: "mark", style: { fontFamily: "-apple-system, system-ui", whiteSpace: "nowrap" } },
+    React.createElement("span", { "aria-hidden": "true" }, "\uF8FF"), React.createElement("span", { className: "sr-only" }, "Apple"), " Weather");
 }
 // The forecast as the app keeps it: here, with the points toward the sunset
 // and the sunrise as `west` and `east` when the reply carried them (a cached
@@ -3967,7 +4023,9 @@ function TwilightToday({ next, now, sched, fmt, sunUp, onMore, glows, reminders,
           React.createElement("div", { style: { fontSize: 12.5, color: C.inkDim, marginTop: 2, maxWidth: "52ch" } }, g.detail)))),
       React.createElement("div", { style: { fontSize: 11.5, color: C.inkFaint, marginTop: 8 } },
         (glows.length > 1 ? "Estimates from the cloud forecast." : "An estimate from the cloud forecast.") +
-        (stale ? ` ${stale[0].toUpperCase()}${stale.slice(1)}.` : ""))),
+        (stale ? ` ${stale[0].toUpperCase()}${stale.slice(1)}.` : ""),
+        // Apple's mark goes wherever its forecast is shown.
+        ...(nativeWeather() ? forecastCredit(true, true) : []))),
     // No forecast at all: one line where the colour would be, rather than
     // nothing (offline review, v164).
     noWx && !(glows && glows.length) && React.createElement("p", {
@@ -4435,7 +4493,8 @@ function clearDarkScore(wx, loc, bortle, nowMs) {
   return summarize(hours);
 }
 // Pro: the next nights (7, or as many as asked), each scored over its own
-// dusk-to-dawn window. `covered`: the forecast reaches that midnight.
+// dusk-to-dawn window. `covered`: the forecast reaches well past
+// that midnight.
 function weekOutlook(wx, loc, bortle, nowMs, count = 7) {
   if (!wx || !wx.hourly || !wx.hourly.time) return [];
   const nights = [];
@@ -4452,7 +4511,9 @@ function weekOutlook(wx, loc, bortle, nowMs, count = 7) {
     mid = localMidnight(loc.tz, mid + 36 * 3600000); // upcoming local midnight
     const start = Math.max(mid - 8 * 3600000, nowMs - 1800000);
     const sum = summarize(scoreHours(wx, loc, start, mid + 8 * 3600000));
-    nights.push({ i, mid, sum, covered: until >= mid });
+    // A forecast that stops soon after midnight has seen half the night.
+    const covered = until >= mid + 4 * 3600000;
+    nights.push({ i, mid, sum: covered || i < 7 ? sum : null, covered });
   }
   return nights;
 }
@@ -4581,9 +4642,7 @@ function savedList() {
 const planKey = p => p.lat.toFixed(2) + '_' + p.lon.toFixed(2);
 // Two weeks for every place in one request: cloud and rain only.
 async function planFetch(places, get) {
-  const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${places.map(p => p.lat.toFixed(2)).join(',')}&longitude=${places.map(p => p.lon.toFixed(2)).join(',')}&hourly=cloud_cover,cloud_cover_high,precipitation_probability&forecast_days=16&timezone=auto`);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const d = await r.json(), list = Array.isArray(d) ? d : [d], by = {};
+  const list = await fetchForecasts(places.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) })), 'hourly=cloud_cover,cloud_cover_high,precipitation_probability&forecast_days=16', get), by = {};
   places.forEach((p, i) => { if (list[i] && list[i].hourly) by[planKey(p)] = { utc_offset_seconds: list[i].utc_offset_seconds, hourly: list[i].hourly }; });
   return by;
 }
@@ -4901,16 +4960,19 @@ function ClearAlerts({ loc, h24 }) {
 // the list's place when there is no forecast at all (offline review, v164:
 // the section just vanished). `more`: `open` (the night opened, its `i`),
 // `onOpen`, `detail` (what an opened night shows) and `places` (the
-// comparison under the list). Hook-free, so a test can render it.
+// comparison under the list), and before Pro is bought `lock`, what stands
+// after the nights that are free, and `lockedDays`, which nights are behind it.
+// Hook-free, so a test can render it.
 function weekPlannerEl(nights, loc, h24, pro, stale, none, more = {}) {
   if (!pro) return null;
   const scored = (nights || []).filter(n => n.sum && n.sum.score != null);
-  if (!none && !scored.length) return null;
+  if (!none && !scored.length && !more.lock) return null;
   const fmtH = t => dtf([], { timeZone: loc.tz, hour: "numeric", hourCycle: h24 ? "h23" : "h12" }).format(new Date(t));
   // The same rule as the verdict's.
   const top = list => { const b = bestOuting([{ nights: list }], 14); return b && b.night; };
   const first = (nights || []).slice(0, 7), later = (nights || []).slice(7).filter(n => n.covered !== false);
-  const pick = top(first), laterPick = top(later);
+  // Two nights are no contest: nothing is "best" before the lock.
+  const pick = more.lock ? null : top(first), laterPick = top(later);
   const dayLabel = n => n.i === 0 ? "Tonight" : dtf([], n.i < 7 ? { timeZone: loc.tz, weekday: "long" } : { timeZone: loc.tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(n.mid - 6 * 3600000));
   const say = (text, size, color) => React.createElement("p", { style: { margin: "0 0 6px", fontFamily: "var(--font-ui)", fontSize: size, color, maxWidth: "52ch" } }, text);
   const row = (n, idx, best) => {
@@ -4955,19 +5017,16 @@ function weekPlannerEl(nights, loc, h24, pro, stale, none, more = {}) {
     !none && React.createElement("div", null, first.map((n, i) => row(n, i, pick))),
     !none && later.length > 0 && React.createElement("details", { style: { borderTop: "1px solid rgba(255,255,255,.035)", padding: "14px 0 6px" } },
       React.createElement("summary", { style: { cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: C.inkDim } },
-        "The week after",
+        later.length < 5 ? "The nights after" : "The week after",
         later.some(n => n.sum && n.sum.score != null) && React.createElement("span", { style: { fontWeight: 400, color: C.inkFaint } }, laterPick ? ` · best so far ${dayLabel(laterPick)}, ${laterPick.sum.score}` : " · nothing clear and dark so far")),
       React.createElement("div", { style: { paddingTop: 12 } }, say("A cloud forecast this far out is a rough first look: use it to pencil a night in, and check again nearer the time.", 12.5, C.inkFaint)),
       later.map((n, i) => row(n, i, laterPick))),
+    more.lock && React.createElement("div", { style: { borderTop: "1px solid rgba(255,255,255,.035)", padding: "12px 0 4px" } },
+      more.lockedDays && React.createElement("div", { style: { fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: C.ink, marginBottom: 6 } }, more.lockedDays),
+      more.lock),
     !none && more.places,
-    !none && !more.compared && React.createElement("p", { style: { margin: "10px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint } }, "Scores judge the cloud and the Moon, not the town lights."),
-    // Open-Meteo's data is CC BY 4.0, and it asks for a credit beside the
-    // place its data is shown (its README, 2026-11-04): the footer named it
-    // only for the place search.
-    !none && React.createElement("p", { style: { margin: "12px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint } },
-      "Cloud forecast by ",
-      React.createElement("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener noreferrer", style: { color: "inherit" } }, "Open-Meteo.com"),
-      " (CC BY 4.0).")
+    !none && !more.compared && scored.length > 0 && React.createElement("p", { style: { margin: "10px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint } }, "Scores judge the cloud and the Moon, not the town lights."),
+    !none && scored.length > 0 && React.createElement("p", { style: { margin: "12px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint, maxWidth: "60ch" } }, ...forecastCredit())
   );
 }
 // What a saved spot is called: a device fix saved from the Console is only
@@ -5032,18 +5091,22 @@ function PlacesWeek({ rows, tz, onPick, onAdd, full }) {
 /* The planner on the Console: fetches two weeks for this place and the
    saved ones (one request, kept three hours), and until that arrives or
    when it can't, shows the week the Console already has (`wx`). */
-function NightPlanner({ loc, saved, now, h24, bortle, wx, stale, none, onPick, onAdd }) {
-  const places = useMemo(() => planPlaces(loc, saved), [loc, saved]);
+const NIGHTS_FREE = 2;
+// Before Pro is bought (`locked`): tonight and tomorrow whole, from the
+// Console's own forecast, then what the rest would be (owner, 2026-12-22: a
+// new person should see the thing they'd be paying for).
+function NightPlanner({ loc, saved, now, h24, bortle, wx, stale, none, onPick, onAdd, locked }) {
+  const places = useMemo(() => locked ? [loc] : planPlaces(loc, saved), [loc, saved, locked]);
   const key = places.map(planKey).join('|'), hour = Math.floor(now / 3600000);
   const [plan, setPlan] = useState(() => { try { return JSON.parse(localStorage.getItem('tw_plan') || 'null'); } catch (e) { return null; } });
   const [classes, setClasses] = useState({});
   const [open, setOpen] = useState(null);
   useEffect(() => {
-    if (planUse(plan, places, Date.now()) === 'fresh') return;
+    if (locked || planUse(plan, places, Date.now()) === 'fresh') return;
     let live = true;
     planLoad(places).then(c => { if (live) setPlan(c); }, () => {});
     return () => { live = false; };
-  }, [key, hour]);
+  }, [key, hour, locked]);
   useEffect(() => {
     let live = true;
     places.slice(1).forEach(p => {
@@ -5054,7 +5117,7 @@ function NightPlanner({ loc, saved, now, h24, bortle, wx, stale, none, onPick, o
   }, [key]);
   useEffect(() => setOpen(null), [key]);
   // The Console's clock only ticks each minute, so a forecast can be newer.
-  const use = planUse(plan, places, Math.max(now, plan ? plan.t || 0 : 0)), by = use ? plan.by : {};
+  const use = locked ? null : planUse(plan, places, Math.max(now, plan ? plan.t || 0 : 0)), by = use ? plan.by : {};
   // Scored apart from the Bortle classes, which arrive one by one.
   const scored = useMemo(() => places.map((p, i) => {
     const w = by[planKey(p)] || (i === 0 ? wx : null);
@@ -5080,6 +5143,14 @@ function NightPlanner({ loc, saved, now, h24, bortle, wx, stale, none, onPick, o
       }, "Add this night to calendar"));
   }
   const age = mine && use === 'stale' && now - plan.t >= 3 * 3600000 ? staleNote(plan.t, now) : mine ? null : stale;
+  if (locked) {
+    const day = k => dtf([], { timeZone: loc.tz, weekday: "long" }).format(new Date(nights[k].mid - 6 * 3600000));
+    return weekPlannerEl(nights.slice(0, NIGHTS_FREE), loc, h24, true, wx ? stale : null, wx ? null : none, {
+      open, onOpen: setOpen, detail,
+      lockedDays: nights.length > NIGHTS_FREE ? `${day(NIGHTS_FREE)} and beyond` : null,
+      lock: React.createElement(ProLock, { part: "nights" })
+    });
+  }
   return weekPlannerEl(nights, loc, h24, true, age, mine || wx ? null : none, {
     open, onOpen: setOpen, detail, compared: rows.length > 1, verdict: outingWords(rows, loc.tz),
     places: React.createElement(PlacesWeek, { rows: rows.filter((r, i) => i === 0 || r.nights.length), tz: loc.tz, onPick, onAdd, full: places.length > PLACES_PRO })
@@ -5879,7 +5950,7 @@ function inertOutside(el) {
    hidden: it keeps its heading with a "Pro" mark, says in one line what it
    does, and has one Unlock button, which opens the one sheet. */
 const PRO_PARTS = [
-  ['nights', 'Two weeks of nights', 'The next 14 nights ranked for clear, dark skies, and which of your saved places to be at.'],
+  ['nights', 'The nights ahead', 'Every night the forecast reaches, ranked for clear, dark skies, and which of your saved places to be at.'],
   ['month', 'The month planner', 'Every night of a month at a glance: when it’s dark, when the Moon is out of the way, and when the Milky Way is up.'],
   ['target', 'Plan a night', 'Pick a planet, a galaxy, a meteor shower or the Milky Way, and see its best nights and hours in the months ahead.'],
   ['widgets', 'Home Screen widgets', 'The next twilight, tonight’s verdict and the week ahead, without opening the app.'],
@@ -6369,9 +6440,26 @@ function HorizonHero({ loc, now, live, glance, bortle, header, panel, intro, loc
   );
 }
 /* Place search, shared by the Console and the Ephemeris: Open-Meteo's
-   geocoder (keyless, CORS, already in connect-src). Resolves to a list of
-   { label, name, lat, lon, tz }; throws on a failed request. */
-function geocodePlaces(q, fetchFn = fetch) {
+   geocoder (keyless, CORS, already in connect-src), or in the iPhone app
+   Apple's (TwilytePlaces, PlaceSearch.swift), for the forecast's reason.
+   Resolves to a list of { label, name, lat, lon, tz }; throws on a failed
+   request. */
+function nativePlaces() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.TwilytePlaces || !c.getPlatform || c.getPlatform() !== 'ios') return null;
+  return c.Plugins.TwilytePlaces;
+}
+function geocodePlaces(q, fetchFn = fetch, P = nativePlaces()) {
+  if (P) return P.search({ query: q }).then(d => {
+    const seen = new Set();
+    return ((d && d.places) || []).filter(p => p && p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon)).map(p => ({
+      label: [p.name, p.admin, p.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", "),
+      name: p.name + (p.code ? ", " + p.code : ""),
+      lat: p.lat,
+      lon: p.lon,
+      tz: knownTz(p.tz)
+    })).filter(p => !seen.has(p.label) && seen.add(p.label));
+  });
   return fetchFn("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&language=en&format=json")
     .then(r => { if (!r.ok) throw new Error("bad"); return r.json(); })
     .then(d => (d.results || []).map(p => ({
@@ -6629,8 +6717,7 @@ function RealtimeTwilight({ redMode } = {}) {
   // so key it to the minute to avoid trig work on every tick.
   const minute = Math.floor(now / 60000);
   const hourKey = Math.floor(now / 3600000);
-  // Cloud forecast for the "Clear AND Dark" score (Open-Meteo: keyless, CORS,
-  // same vendor as place search). Cached ~1h in localStorage; refetched on
+  // Cloud forecast for the "Clear AND Dark" score (fetchForecasts). Cached ~1h in localStorage; refetched on
   // location change and once an hour. Strictly additive — any failure leaves
   // the score as "—" and the rest of the Console untouched.
   React.useEffect(() => {
@@ -6649,11 +6736,11 @@ function RealtimeTwilight({ redMode } = {}) {
     // colour of each.
     const west = pointToward(loc.lat, loc.lon, horizonBearing(loc.lat, loc.lon, Date.now(), "down"), 150);
     const east = pointToward(loc.lat, loc.lon, horizonBearing(loc.lat, loc.lon, Date.now(), "up"), 150);
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat},${west.lat},${east.lat}&longitude=${loc.lon},${west.lon},${east.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability&forecast_days=8&timezone=auto`)
-      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    fetchForecasts([loc, west, east], 'hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability&forecast_days=8')
       .then(d => {
-        try { noteSource(localStorage, 'openmeteo'); } catch (e) {}
+        try { if (!nativeWeather()) noteSource(localStorage, 'openmeteo'); } catch (e) {}
         if (seq !== wxSeq.current) return;
+        if (!d[0]) throw new Error('no forecast here');
         setWx(wxOf(d));
         setWxStale(null);
         setWxNone(null);
@@ -6675,7 +6762,7 @@ function RealtimeTwilight({ redMode } = {}) {
       // the dark site is rarely the very spot it was fetched for. With none,
       // say so.
       .catch(err => {
-        try { noteSource(localStorage, 'openmeteo', err); } catch (e) {}
+        try { if (!nativeWeather()) noteSource(localStorage, 'openmeteo', err); } catch (e) {}
         if (seq !== wxSeq.current) return;
         let near = null;
         try { near = nearestWx(wxSaved(localStorage), Date.now(), loc.lat, loc.lon); } catch (e) {}
@@ -7055,10 +7142,8 @@ function RealtimeTwilight({ redMode } = {}) {
     }
   }),
   (ALERTS_LIVE || /[?&]alerts=1\b/.test(window.location.search)) && React.createElement(ClearAlerts, { loc, h24 }),
-  locked ? React.createElement("section", { style: { maxWidth: 1080, margin: "0 auto", borderTop: `1px solid ${C.line}`, padding: "15px 0 22px" } },
-    React.createElement(ProLock, { part: "nights", heading: "The nights ahead" }))
-  : pro && React.createElement(NightPlanner, {
-    loc, saved, now, h24, bortle, wx, stale: wxNote, none: wxNone ? noWxWords(wxNone, 'week') : null,
+  (locked || pro) && React.createElement(NightPlanner, {
+    locked, loc, saved, now, h24, bortle, wx, stale: wxNote, none: wxNone ? noWxWords(wxNone, 'week') : null,
     onPick: s => { dropFix(); setLoc(s); window.scrollTo(0, 0); },
     onAdd: () => { if (!pickerOpen) togglePicker(); window.scrollTo(0, 0); }
   }),
@@ -12282,7 +12367,7 @@ function TwilightApp() {
               }))
         ),
         React.createElement("div", { style: { fontSize: 11, color: "var(--ink-faint)", marginTop: 8, lineHeight: 1.4 } },
-          !iapMode ? "Ranks the next 14 nights by clear-and-dark conditions."
+          !iapMode ? "Ranks the nights ahead by clear-and-dark conditions."
             : pro && rcEarly ? "Yours free, since you had Twilyte before Pro went on sale."
             : pro ? "Thank you. One payment, yours to keep."
             : "Planning ahead, widgets and the navigator’s tools. One payment, no subscription."
@@ -12381,8 +12466,12 @@ function TwilightApp() {
         React.createElement("a", { href: "support.html#contact", style: { color: "var(--ink-dim)" } }, "Tell us what you think"), "."),
       React.createElement("span", null,
         "Sun and Moon: Meeus (Astronomical Algorithms; ELP-2000/82) · Cloud forecast and place search: ",
-        React.createElement("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "Open-Meteo"),
-        " (CC BY 4.0), places from GeoNames (CC BY 4.0) · Light pollution: ",
+        nativeWeather() ? React.createElement(React.Fragment, null, appleWeatherMark(), " (",
+          React.createElement("a", { href: appleLegal, target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "data sources"), ") and Apple Maps")
+        : React.createElement(React.Fragment, null,
+          React.createElement("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "Open-Meteo"),
+          " (CC BY 4.0), places from GeoNames (CC BY 4.0)"),
+        " · Light pollution: ",
         React.createElement("a", { href: "https://blackmarble.gsfc.nasa.gov/", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "NASA Black Marble"),
         " VIIRS night lights, and SimpleMaps World Cities (CC BY 4.0) beyond them · Sky View star catalogue: ",
         React.createElement("a", { href: "https://github.com/astronexus/HYG-Database", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "HYG Database"),

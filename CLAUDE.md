@@ -26,7 +26,8 @@ fresh session (or a Cowork session) never has to re-derive project state.
 - **iOS 1.0 is live on the App Store (owner, 2026-12-22).** Build 3,
   approved by App Review 2026-11-16,
   manual release, App Store Connect app ID 6819388363. Ask whether
-  the EU trader-status question is answered. The Xcode project is at Build 3, so the next upload is 4 (and
+  the 27 EU countries are unticked (owner, 2026-12-22: the EU is left
+  out, so no trader status). The Xcode project is at Build 3, so the next upload is 4 (and
   under 100 while the app sells nothing; see `monetization.test.js`).
 - **The store listing for launch (2026-11-16)**: the store name is now
   **"Twilyte: Twilight & Night Sky"** (owner: twilight is morning and
@@ -43,7 +44,8 @@ fresh session (or a Cowork session) never has to re-derive project state.
   2026-11-16): don't raise it before then.
 - **Waiting on the owner** (ask about these; don't re-ask the decisions
   listed under "Owner decisions made"):
-  1. The EU trader-status question.
+  1. Untick the EU in Pricing and Availability; turn WeatherKit on for the
+     App ID (`native/README.md`) before the first build with it.
   2. **The Open-Meteo email: drafted 2026-11-06, not sent** (owner,
      2026-11-16). It asks about commercial use, and must be settled before
      Pro goes on sale. Their answer decides between their paid API and
@@ -75,11 +77,12 @@ fresh session (or a Cowork session) never has to re-derive project state.
   `pro-launch-copy.test.js`), its pictures in `store-assets/ios-pro/`
   (`generate-pro.js`). **Owner's terms: no budget, launch when it's ready,
   no audience, little time, nothing under their own name.** It proposes a
-  free 1.0.1 (Build 4) in January, Pro on 30 March 2027. **Ask the owner:**
-  WeatherKit on the iPhone instead of a monthly forecast bill (10 nights,
-  not 14); tonight and tomorrow open before the lock (they chose to lock all
-  four whole); the ratings prompt (not built); the GitHub form's link on
-  Help, whose address carries their name; selling in the EU.
+  free 1.0.1 (Build 4) in January, Pro on 30 March 2027. **Asked and
+  answered (owner, 2026-12-22):** WeatherKit on the iPhone instead of a monthly forecast bill (10 nights,
+  not 14): **yes, built the same day**; tonight and tomorrow open before the
+  lock: **yes, built**; their name: **out** of the copyright line and Help
+  (keep it out of anything new); the EU: **left out**. Still open: the
+  ratings prompt (not built).
 - Possible next work, only when asked: a forecast Worker
   once Open-Meteo answers; **the 2025 light-pollution data, for 1.1**
   (owner, 2026-11-21). NASA published VNP46A4 2025 (Collection 2, `5200`)
@@ -568,6 +571,22 @@ stargazer is the default, navigator material is kept whole but folded.
   purchase buys the offering's Lifetime package; `prefStore`'s `pro` starts
   off where the store sells it (`!rcPlugin()`, so `RC_KEYS` sits above
   `prefStore`), on in 1.0 and on the website.
+- **The iPhone app's forecast and place search are Apple's (2026-12-22).**
+  `fetchForecasts(places, openMeteo)` is the one way to a forecast (the
+  Console's and `planFetch`): the `TwilyteWeather` plugin (WeatherKit,
+  `App/AppleServices.swift`) where `nativeWeather()` finds it, else
+  Open-Meteo. `appleHours` turns its hours into Open-Meteo's shape (UTC,
+  percent), so only the credit (`forecastCredit`, with Apple's mark, a system
+  font character) knows which it was. Never fall back to Open-Meteo in the
+  iPhone app: its free service isn't for an app that sells. Ten days, so 9
+  or 10 nights; a night the forecast leaves within 4 hours of midnight isn't
+  scored. Cloud by height, so the sunset's colour, is iOS 18+; the app now
+  needs iOS 16. `geocodePlaces` asks `TwilytePlaces` (MapKit,
+  `App/PlaceSearch.swift`), which CI tries on real towns
+  (`scripts/place-search-check.swift`). **WeatherKit has never run**: it
+  answers only a signed app whose App ID has it (`native/README.md`, an
+  owner's step). Before Pro is bought, `NightPlanner` shows `NIGHTS_FREE`
+  (2) whole, then the lock. `apple-services.test.js`.
 - **`scripts/verify-build.js`**: CI build guard — asserts exactly 5 inline
   scripts, syntax-checks them, and asserts the CSP hashes match. Runs in
   `.github/workflows/build-guard.yml` on every push/PR.
@@ -586,7 +605,7 @@ stargazer is the default, navigator material is kept whole but folded.
     every planner and the widgets read. Held to PyEphem by
     `pro-plan-reference.json` (`scripts/pro-plan-reference.py`): within 1.5
     minutes, the Milky Way's within 5.
-  - **Console, `NightPlanner`:** 14 nights (the second week folded), each
+  - **Console, `NightPlanner`:** 14 nights, ten in the iPhone app (after the first week, folded), each
     opening to dark hours, Moon and cloud; up to eight saved places compared
     (`planPlaces`, one Open-Meteo request for all: `planFetch`, kept 3 h
     fresh and 12-24 h stale in `tw_plan`; `planLoad` is the one that fetches

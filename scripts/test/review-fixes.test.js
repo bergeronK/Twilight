@@ -23,7 +23,7 @@ const m = extract(['D2R', 'R2D', 'sin', 'cos', 'asin', 'acos', 'atan2', 'rev', '
   'HIGHLIGHT_DSO', 'tonightHighlights', 'auroraTonight', 'auroraWords', 'MOON_FEATURES', 'moonLibration', 'moonSunAlt', 'terminatorFeatures',
   'tonightGlance', 'twilightDayEvents', 'twilightDay', 'TWILIGHT_WORDS', 'twilightWord', 'dtf', 'tzOffset', 'localMidnight', 'sextantWindows',
   'RAD', 'rad', 'deg', 'solarParams', 'eventUTC', 'sunEvent', 'ALT', 'computeDay', 'photoWindows', 'localComputeDay', 'photoWindowsFor',
-  'daysInMonth', 'zoneOffsets', 'moonMonth', 'solveFix', 'knownTz', 'geocodePlaces']);
+  'daysInMonth', 'zoneOffsets', 'moonMonth', 'solveFix', 'knownTz', 'nativePlaces', 'geocodePlaces']);
 
 test('the automatic Bortle class stays automatic after the first launch', () => {
   // The estimate stores its class; a stored class with no stored mode was

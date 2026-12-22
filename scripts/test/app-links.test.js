@@ -182,7 +182,8 @@ test('?see= opens the right tab at its planner, holds it while the page grows, a
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
   for (const part of Object.keys(SEE_TABS)) {
     assert.ok(src.includes(`id: "see-${part}"`), part + '’s heading');
-    assert.ok(src.includes(`ProLock, { part: "${part}", heading:`), part + ' locked has it too');
+    // Locked, the nights keep their own heading over the free ones.
+    if (part !== 'nights') assert.ok(src.includes(`ProLock, { part: "${part}", heading:`), part + ' locked has it too');
   }
   assert.match(src, /id: "see-" \+ part/);
   assert.match(declSource('TwilightApp'), /if \(see\) return SEE_TABS\[see\];/);

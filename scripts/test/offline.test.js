@@ -97,7 +97,7 @@ test('no forecast: offline or failed, said once in each place', () => {
 });
 
 test('the week planner stays, and says why it has nothing, or how old its forecast is', () => {
-  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('skyWorth')}\n${declSource('bestOuting')}\n${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
+  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${['nativeWeather', 'appleLegal', 'appleWeatherMark', 'forecastCredit'].map(n => declSource(n)).join('\n')}\n${declSource('skyWorth')}\n${declSource('bestOuting')}\n${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
     R, C, () => null, s => s >= 78 ? 'Excellent' : 'Poor', { clear: 'clear' }, (l, o) => new Intl.DateTimeFormat(l, o));
   const loc = { tz: 'America/Denver' };
   const none = m.noWxWords('offline', 'week');
@@ -117,7 +117,7 @@ test('the week planner stays, and says why it has nothing, or how old its foreca
 });
 
 test('the twilight section says it where the sunset colour goes', () => {
-  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', `${declSource('TwilightToday')}; return TwilightToday;`)(
+  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', `${declSource('nativeWeather')}\n${declSource('TwilightToday')}; return TwilightToday;`)(
     R, C, () => '', () => '', {});
   const base = { next: null, now: 0, sched: { when: 'today', dawn: [], dusk: [] }, fmt: String, sunUp: true, onMore: () => {} };
   const words = m.noWxWords('offline', 'twilight');
@@ -143,7 +143,7 @@ test('the Console: the nearest saved forecast offline, and “none” only once 
   assert.ok(!/wxCacheUse\(cached/.test(fail), 'not the exact key only');
   // Both places say it.
   assert.match(rt, /noWx: wxNone \? noWxWords\(wxNone, 'twilight'\) : null/);
-  assert.match(rt, /React\.createElement\(NightPlanner, \{\s*loc,[^}]*none: wxNone \? noWxWords\(wxNone, 'week'\) : null/);
+  assert.match(rt, /React\.createElement\(NightPlanner, \{\s*locked, loc,[^}]*none: wxNone \? noWxWords\(wxNone, 'week'\) : null/);
 });
 
 test('a refusal and no fix are told apart, and say where to turn location on', () => {
@@ -290,7 +290,7 @@ test('a failed quiet try with a saved place says so under the painting, with Try
 // where the data is shown (checked 2026-11-04); the footer had named it only
 // for the place search.
 test('the week planner credits Open-Meteo when it shows a forecast, and the footer says what for', () => {
-  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('skyWorth')}\n${declSource('bestOuting')}\n${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
+  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${['nativeWeather', 'appleLegal', 'appleWeatherMark', 'forecastCredit'].map(n => declSource(n)).join('\n')}\n${declSource('skyWorth')}\n${declSource('bestOuting')}\n${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
     R, C, () => null, s => s >= 78 ? 'Excellent' : 'Poor', { clear: 'clear' }, (l, o) => new Intl.DateTimeFormat(l, o));
   const loc = { tz: 'America/Denver' };
   const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, endMs: NOW + 2 * H, factor: 'clear' } }];
@@ -302,5 +302,5 @@ test('the week planner credits Open-Meteo when it shows a forecast, and the foot
   // No forecast to credit: no credit.
   assert.ok(!texts(week([], loc, true, true, null, m.noWxWords('offline', 'week'))).some(t => /Open-Meteo/.test(t)));
   const app = declSource('TwilightApp');
-  assert.match(app, /"Sun and Moon: Meeus \(Astronomical Algorithms; ELP-2000\/82\) · Cloud forecast and place search: ",\s*React\.createElement\("a", \{ href: "https:\/\/open-meteo\.com\/"[^\n]*?\}, "Open-Meteo"\),\s*" \(CC BY 4\.0\), places from GeoNames \(CC BY 4\.0\) · Light pollution: "/);
+  assert.match(app, /"Sun and Moon: Meeus \(Astronomical Algorithms; ELP-2000\/82\) · Cloud forecast and place search: ",[\s\S]*?React\.createElement\("a", \{ href: "https:\/\/open-meteo\.com\/"[^\n]*?\}, "Open-Meteo"\),\s*" \(CC BY 4\.0\), places from GeoNames \(CC BY 4\.0\)"\),\s*" · Light pollution: "/);
 });

@@ -16,8 +16,7 @@ night to go, and where. Pro does.
 > Twilyte Pro scores the nights ahead for cloud and moonlight, and picks this
 > week's best night and place. Pay once.
 
-1. **Settle three things**: your name, the forecast's bill, and how much of
-   Pro people can taste before paying.
+1. **Turn on WeatherKit and leave the EU out** (both in Apple's pages, below).
 2. **In January, release 1.0.1, free**, with everything built so far and a
    way to ask for ratings. It gives nothing away (below).
 3. **On Tuesday 30 March 2027, put Pro on sale** in 1.1: a week before the new
@@ -30,60 +29,44 @@ night to go, and where. Pro does.
 **Your time: about 12 hours over three months, release work included, then 30
 minutes a month.** The date can slip; the order shouldn't.
 
-## Settle first
+## Settled (22 December)
 
 ### 1. Your name
-You asked to stay private, and part of that isn't in your hands.
+You asked to stay private. What's done, and what only you can do:
 
-- **On an individual developer account, your legal name is the seller**, on
-  the App Store page, today. Apple refuses aliases and trade names. Only an
-  organization's account shows another name, and that takes a real company
-  and a D-U-N-S number. Every press email sends a journalist to that page.
-  If that isn't acceptable, skip the emails; the rest still works.
-- **Two things you can change in five minutes.** The copyright line in
-  `app-store-listing.md` carries your name: "2026 Twilyte" is the usual
-  form. Help (`support.html`, the App Store's support page) links a GitHub
-  form whose address carries it too: support@twilyte.info is already there,
-  so the link could go. It was your decision to keep both ways, so it hasn't
-  been touched.
-- **The EU.** Selling a purchase is one of Apple's signs that you're a
-  "trader", and a trader's **address or P.O. box, phone and email are
-  published** on the EU page. Recommended: **leave the EU out for now.**
-  First check in Pricing and Availability whether it was ever on; if the
-  question was never answered, nobody there has the app and nobody loses
-  it. This is a legal question about you, and this isn't legal advice.
+- **Done:** the copyright line for the next version is "2026 Twilyte", and
+  Help no longer links the GitHub form, whose address carried your name.
+- **Can't be changed here: the seller name.** On an individual account
+  Apple shows your legal name on the App Store page, and refuses aliases.
+  Only an organization's account shows another name, and that takes a real
+  company and a D-U-N-S number. Every press email sends a journalist to that
+  page; if that isn't acceptable, skip the emails.
+- **The EU: left out.** In App Store Connect, Pricing and Availability, untick
+  the 27 EU countries, before the Paid Apps agreement. Anyone there who has
+  the app keeps it, but may get no updates while it's off sale there. Adding
+  them back later means the trader question, and a published address, phone
+  and email.
 
 ### 2. The forecast's bill
-**A one-time price can't easily pay a monthly cost.** Open-Meteo's free
-service isn't for commercial use. Its paid plan is reported at about $29 a
-month; its own page couldn't be opened from here.
+**None on the iPhone.** Its forecast is now Apple's WeatherKit: 500,000 calls
+a month come with the membership you already pay for. (Open-Meteo's
+commercial plan, reported at $29 a month, would have taken 106 sales a year
+to cover; the membership alone takes 24.) What changed with it:
 
-| | Open-Meteo at $29 a month | Apple's WeatherKit |
-|---|---|---|
-| A year, with Apple's $99 | $447 | **$99** |
-| Sales a year to cover it | 106 | **24** |
-| Downloads a month, if 2% buy | 440 | **100** |
-| Nights ahead | 14 | 10 |
-| Work | A key held in a Worker | An iPhone plugin, and Apple's Weather mark and link on screen |
+- **Ten nights** ahead, not 14, and Apple's Weather mark where the forecast
+  shows.
+- **iOS 16 or later.** The sunset's colour needs iOS 18, the first to give
+  cloud by height.
+- The town search is Apple's too: Open-Meteo's has the same terms.
+- **It hasn't run yet.** WeatherKit answers only a signed app, so your phone
+  is the first test. Turn it on for the App ID first (`native/README.md`).
 
-(A US sale keeps $4.24 of $4.99 after Apple's 15%.)
-
-**Recommended: WeatherKit on the iPhone for 1.1**, unless Open-Meteo
-offers, in writing, something close to free. WeatherKit's first 500,000
-calls a month come with the membership you already pay for. Before
-building it, check three things in Xcode that Apple's pages wouldn't show
-here: cloud cover hour by hour, the 10 days, and how long a forecast may be
-kept for use offline. Then "14 nights" becomes "10 nights" in the app, the
-listing and the site; the store texts in the copy file avoid the number so
-they hold either way.
+The website still uses Open-Meteo's free service. Ask them whether a free
+site beside a paid app is all right; the email is drafted.
 
 ### 3. A taste before the lock
-Your choice was to lock all four new parts whole, and that's how they're
-built. **I'd change one thing before launch: leave tonight and tomorrow open
-in "The nights ahead",** then the locked nights with their dates, then
-Unlock. Today a new person sees a heading, a line and a button, and never
-the thing they'd be paying for. This is likely to matter more than
-everything below about being found. It's a small change; say the word.
+**In.** Tonight and tomorrow are open to everyone, whole, then "Saturday and
+beyond" and Unlock.
 
 ## January: 1.0.1, free
 
@@ -112,8 +95,6 @@ small job for a session:
 - Never in red light mode, over Sky View, after an error, or near a purchase.
 - **Never link a rating to free Pro.** Apple forbids rewarded reviews.
 
-Settle the forecast before promoting the offer, since it's a public promise.
-
 ## Who it's for
 
 | | Who | Their question | Show them |
@@ -138,9 +119,9 @@ them.
 **Say:** which night; where; pay once; no account, no ads, no tracking; Sun
 times within 23 seconds of professional software.
 **Don't say:** "the best app"; "never a subscription", which ties your hands;
-that it finds the best of all 14 nights (it names **this week's** best, and
-marks the second week's "best so far"); anything about alerts, the aurora or
-the space station; or that a forecast two weeks out can be relied on. It
+that it finds the best of all ten nights (it names **this week's** best, and
+marks the later ones' "best so far"); anything about alerts, the aurora or
+the space station; or that a forecast ten days out can be relied on. It
 gets surer as the night nears, which is also why people come back.
 
 ## The App Store page
@@ -243,10 +224,10 @@ in `launch-kit.md` stand if you change your mind.
 
 | By | You | Minutes | Session |
 |---|---|---|---|
-| Now | Open-Meteo email; EU; copyright line; App Analytics provider token (`APP_STORE_PT`), or no link can be counted | 60 | |
-| 12 Jan | Merge #186; 1.0.1 to your phone; check the widgets; submit | 120 | Ratings prompt, first |
+| Now | WeatherKit on the App ID; untick the EU; App Analytics provider token (`APP_STORE_PT`), or no link can be counted | 60 | |
+| 12 Jan | Merge #186; 1.0.1 to your phone; check the forecast and widgets; submit | 120 | Ratings prompt, first |
 | 19 Jan | Release 1.0.1; "Before Pro" text | 15 | "Darkest nights of 2027" |
-| 2 Feb | Paid Apps agreement; Small Business Program; the product; RevenueCat | 120 | WeatherKit; the taste, if you say so |
+| 2 Feb | Paid Apps agreement; Small Business Program; the product; RevenueCat | 120 | |
 | 16 Feb | 1.1 to TestFlight; sandbox purchase; **nomination** | 120 | Privacy page's Pro wording, ready |
 | 9 Mar | **Privacy page live**, App Privacy label, listing, pictures, review notes; submit for manual release; event 1 | 150 | |
 | **30 Mar** | Release; promotional text; merge the site; three emails | 90 | `PRO.live`, changelog |
@@ -275,8 +256,8 @@ Once a month, one row, from App Analytics and Sales.
 can't buy, so don't count them. No figure for one-time purchases was found;
 2% is a guess from RevenueCat's 2.1% median for *subscriptions*.
 
-- **0 or 1 sale in 300:** the offer is wrong, not the traffic. If the taste
-  isn't in, add it.
+- **0 or 1 sale in 300:** the offer is wrong, not the traffic. Open more
+  of it before the lock.
 - **2 to 9:** as expected. Work on being found.
 - **10 or more:** try $7.99 for new buyers.
 

@@ -81,6 +81,10 @@ extension Moment {
     }
 }
 
+/// Apple's mark, which its terms ask for where its forecast is shown; the
+/// logo is a character in the system font.
+private let appleWeather = "\u{F8FF} Weather"
+
 /// The next stage of twilight. Small, or medium with tonight beside it.
 struct NextStageView: View {
     let m: Moment
@@ -125,7 +129,7 @@ struct NextStageView: View {
     private func tonight(_ n: Snapshot.Night) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .top) {
-                Text("Tonight").font(.system(size: 12, weight: .medium)).foregroundColor(.white.opacity(0.85))
+                Text(m.scored && n.score != nil ? "Tonight, \(appleWeather)" : "Tonight").font(.system(size: 12, weight: .medium)).foregroundColor(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer()
                 MoonDisc(illum: n.illum, right: n.right).frame(width: 26, height: 26)
             }
@@ -157,7 +161,7 @@ struct NightsView: View {
                 HStack {
                     Text(m.place).lineLimit(1)
                     Spacer()
-                    Text(m.scored ? "Clear and dark, out of 100" : "Hours dark, no Moon").lineLimit(1)
+                    Text(m.scored ? "Out of 100, from \(appleWeather)" : "Hours dark, no Moon").lineLimit(1)
                 }
                 .font(.system(size: 12, weight: .medium)).foregroundColor(.white.opacity(0.85))
                 Spacer(minLength: 6)

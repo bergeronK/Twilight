@@ -111,6 +111,20 @@ async function capture(browser, tab, outPath, after, device, at, pro) {
   // back to the browser's, which Playwright supplies.
   if (d.app) await page.addInitScript(platform => {
     window.Capacitor = { getPlatform: () => platform, Plugins: {} };
+    // The iPhone app's forecast is Apple's: ten days, and its own credit on
+    // screen. The routed reply below, as TwilyteWeather would hand it over.
+    if (platform === 'ios') window.Capacitor.Plugins.TwilyteWeather = {
+      hourly: async ({ places }) => {
+        const q = k => places.map(p => p[k]).join(',');
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&forecast_days=16`);
+        const d = await r.json(), from = Math.floor(Date.now() / 3600000) * 3600000;
+        return { places: (Array.isArray(d) ? d : [d]).map(({ utc_offset_seconds: off, hourly: h }) => {
+          const time = h.time.map(t => Date.parse(t + 'Z') - off * 1000), keep = time.map((t, i) => i).filter(i => time[i] >= from && time[i] < from + 240 * 3600000);
+          const of = a => a && keep.map(i => a[i] / 100);
+          return { time: keep.map(i => time[i]), cloud: of(h.cloud_cover), low: of(h.cloud_cover_low), mid: of(h.cloud_cover_mid), high: of(h.cloud_cover_high), rain: of(h.precipitation_probability) };
+        }) };
+      }
+    };
   }, d.app);
   await page.addInitScript(place => {
     localStorage.setItem('tw_loc', JSON.stringify(place));
@@ -133,6 +147,12 @@ async function capture(browser, tab, outPath, after, device, at, pro) {
   const mounted = await page.evaluate(() => !/Starting Twilyte/.test(document.body.innerText) && document.body.innerText.trim().length > 200);
   if (!mounted) throw new Error('app did not render — stale CSP hashes? run scripts/verify-build.js');
   if (after) await after(page);
+  // Apple's logo in its Weather mark is drawn only by Apple's own fonts; here
+  // it would be an empty box.
+  await page.evaluate(() => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) if (w.currentNode.data.includes('\uF8FF')) w.currentNode.data = w.currentNode.data.replace('\uF8FF', '');
+  });
   await page.screenshot({ path: outPath });
   await ctx.close();
   console.log(outPath, 'captured');

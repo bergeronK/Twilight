@@ -78,6 +78,19 @@ only HTTPS), so App Store Connect doesn't ask about encryption for each
 build. `App/PrivacyInfo.xcprivacy` is the app's privacy manifest; keep it in
 step with `../docs/app-store-privacy-answers.md`.
 
+### Apple Weather
+
+The iPhone app's cloud forecast is WeatherKit's (`App/AppleServices.swift`).
+It answers only an app whose App ID has it, so **once, before the first
+build with it**: developer.apple.com/account → Identifiers →
+`info.twilyte.app` → tick **WeatherKit** under both **Capabilities** and
+**App Services** → Save. Automatic signing does the rest. It can take half an
+hour to start working; until then the Console says the forecast couldn't be
+fetched. To check: the sunset's colour and the nights ahead appear, with
+Apple's Weather mark under them. Cloud by height, and so the sunset's
+colour, needs iOS 18; the scores need iOS 16, which is now the oldest iOS
+the app installs on.
+
 ### Widgets
 
 Two on each platform, fed by the page (`widgetData` in `index.html`) through

@@ -21,6 +21,7 @@ on:
       - 'native/capacitor.config.json'
       - 'native/sync-web.js'
       - 'scripts/widget-shots.swift'
+      - 'scripts/place-search-check.swift'
       - 'scripts/test/fixtures/widget.json'
   workflow_dispatch:
 
@@ -101,6 +102,13 @@ jobs:
           for f in ios-widgets/*.png; do sips -Z 474 "$f" --out "$f" >/dev/null; done
           python3 scripts/print-pictures.py ios-widgets
           echo '::endgroup::'
+
+      # The app's place search, asked for real places. (WeatherKit can't be
+      # tried here: it answers only an app signed with the capability.)
+      - name: Try the place search
+        run: |
+          swiftc -parse-as-library native/ios/App/App/PlaceSearch.swift scripts/place-search-check.swift -o places
+          ./places
 
       # Building is not launching: an app built with the current SDK and no
       # UIScene life cycle compiles cleanly and is then stopped at launch,

@@ -162,7 +162,7 @@ test('the sunrise calendar event: civil dawn to sunrise, a reminder before it', 
 
 test('in the Twilight section: the colour line and the calendar button', () => {
   const R = { createElement: (t, p, ...c) => ({ t, p, c: c.flat().filter(x => x != null && x !== false) }) };
-  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', 'TwilightCountdown', `${declSource('TwilightToday')}; return TwilightToday;`)(
+  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', 'TwilightCountdown', `${declSource('nativeWeather')}\n${declSource('TwilightToday')}; return TwilightToday;`)(
     R, { ink: 'INK', inkDim: 'DIM', inkFaint: 'FAINT', brass: 'AMBER', line: 'LINE' }, m.cdHMS, m.twilightWord, {}, 'TwilightCountdown');
   const text = n => typeof n === 'string' || typeof n === 'number' ? String(n) : (n.c || []).map(text).join('');
   const sched = { when: 'today', ...m.twilightDay(sunEv.filter(e => e.t < MID + 86400000), MID) };
@@ -196,7 +196,7 @@ test('the Console asks for the cloud layers here and toward the sunset', () => {
   const rt = declSource('RealtimeTwilight');
   assert.match(rt, /const west = pointToward\(loc\.lat, loc\.lon, horizonBearing\(loc\.lat, loc\.lon, Date\.now\(\), "down"\), 150\);/);
   assert.match(rt, /const east = pointToward\(loc\.lat, loc\.lon, horizonBearing\(loc\.lat, loc\.lon, Date\.now\(\), "up"\), 150\);/);
-  assert.match(rt, /latitude=\$\{loc\.lat\},\$\{west\.lat\},\$\{east\.lat\}&longitude=\$\{loc\.lon\},\$\{west\.lon\},\$\{east\.lon\}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability/);
+  assert.match(rt, /fetchForecasts\(\[loc, west, east\], 'hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability/);
   // Every way the forecast arrives goes through wxOf.
   assert.strictEqual((rt.match(/setWx\(wxOf\(/g) || []).length, 3);
   assert.ok(!/setWx\((?!wxOf|null)/.test(rt), 'no raw reply reaches setWx');
