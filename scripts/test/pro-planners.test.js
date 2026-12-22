@@ -121,6 +121,7 @@ test('cloud through a night, in three parts, or not at all where the forecast st
   assert.strictEqual(m.cloudWords(forecast(t0, 3, t => (t < t0 + 27 * H ? 80 : t < t0 + 30 * H ? 40 : 10)), span), 'Cloud about 80% early, 40% in the middle of the night and 10% before dawn.');
   assert.strictEqual(m.cloudWords(forecast(t0, 1, () => 20), span), null);
   assert.strictEqual(m.cloudWords(null, span), null);
+  assert.strictEqual(m.cloudWords(forecast(t0, 3, t => (t > t0 + 26 * H ? null : 20)), span), null, 'hours with no figure aren’t clear');
 });
 
 test('a night for the calendar reads back as the app’s calendar will take it', () => {
@@ -275,6 +276,8 @@ test('the widgets’ data: two weeks of stages in order, nights that hand over a
   assert.ok(JSON.stringify(d).length < 24000);
   // At 2 AM the night in progress comes first.
   assert.strictEqual(give({ nowMs: Date.parse('2027-01-09T09:00:00Z') }).nights[0].day, 'Fri');
+  // And at 9 PM it is this evening's, not last night's.
+  assert.strictEqual(give({ nowMs: Date.parse('2027-01-09T04:00:00Z') }).nights[0].day, 'Fri');
   // The Moon lit on the right while waxing, from the north; the other way from the south.
   assert.strictEqual(d.nights[3].right, true);
   assert.strictEqual(give({ loc: { name: 'Sydney', lat: -33.87, lon: 151.2, tz: 'Australia/Sydney' } }).nights[3].right, false);
