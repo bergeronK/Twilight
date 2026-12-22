@@ -50,6 +50,16 @@ python3 -m http.server 8137 &      # from the repo root
 node store-assets/generate.js --store-only   # without the flag, the PWA shots too
 ```
 
+## `ios-pro/`
+
+For the release that puts Twilyte Pro on sale (`docs/pro-marketing-plan.md`
+says where each goes): three screenshots a size, each saying "with Twilyte
+Pro"; `iap-1024.png`, the promoted purchase's picture; and a card
+(1920 × 1080) and detail (1080 × 1920) picture for two in-app events. All
+of it is the app's own drawing, at 1, 6 and 10 April 2027 from the Grand
+Canyon, with a mocked forecast. `node store-assets/generate-pro.js` redoes
+them (`shots` or `art` for one half); it leaves `ios/` alone.
+
 ### iPad
 
 Four more at **2064 × 2752 px** — the 13" iPad size, required because the

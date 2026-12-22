@@ -257,7 +257,7 @@ test('section titles are headings, styled as they were', () => {
   assert.strictEqual(headingFor(iss({ passes: [], failed: false, when: String, fmt: String }), 'The space station').t, 'h2');
   // In the big components, at source level.
   const src = { console: declSource('weekPlannerEl') + declSource('NightRibbon'), eph: declSource('TwilightEphemeris'), stars: declSource('StarFinder') };
-  assert.match(src.console, /createElement\("h2", \{ style: \{ margin: 0, [^}]*\} \}, "The nights ahead"\)/);
+  assert.match(src.console, /createElement\("h2", \{ id: "see-nights", style: \{ margin: 0, [^}]*\} \}, "The nights ahead"\)/);
   assert.match(src.console, /createElement\('h2', \{ style: \{ \.\.\.small, margin: 0, [^}]*\} \}, 'Tonight, sunset to sunrise'\)/);
   for (const t of ['Eclipses', 'Upcoming sky events']) assert.match(src.eph, new RegExp('createElement\\("h2", \\{\\s*style: \\{ margin: "0 0 \\d+px", [^}]*\\}\\s*\\}, "' + t + '"\\)'), t);
   assert.match(src.eph, /createElement\("h2", \{ style: \{ \.\.\.labelSt, margin: 0 \} \}, title\)/, 'For photographers, The Moon');

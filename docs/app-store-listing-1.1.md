@@ -15,7 +15,7 @@ TWILYTE PRO: PLANNING AHEAD
 Everything for tonight, where you are, is free. Twilyte Pro is one purchase, paid once, for planning ahead. There is no subscription.
 
 THE NIGHTS AHEAD (with Twilyte Pro)
-The next 14 nights scored for clear, dark skies from the cloud forecast and the Moon. Keep up to eight places and see them side by side: Twilyte names the best night and the place to spend it.
+The next 14 nights scored for clear, dark skies from the cloud forecast and the Moon. Keep up to eight places and see their week side by side: Twilyte names this week’s best night, and the place to spend it.
 
 PLAN THE MONTH (with Twilyte Pro)
 The darkest nights, the nights the Milky Way’s bright centre is up, and the evenings when a full or thin Moon sits low in the twilight. Send any of them to your calendar, or export a whole month of twilight times.
@@ -40,7 +40,7 @@ Moon tonight".
 ## What’s New
 
 ```
-Twilyte Pro is here, for planning ahead: 14 nights at up to eight places, the month’s darkest and Milky Way nights, the best night for any planet or galaxy, and widgets. It is one purchase, paid once. If you had Twilyte before today, all of it is yours free.
+Twilyte Pro is here, for planning ahead: the nights to come scored for cloud and Moon, your places compared, the month’s darkest nights, the best night for a planet or galaxy, and widgets. It is one purchase, paid once. If you first installed Twilyte before version 1.1, all of it stays yours, free.
 ```
 
 ## In-App Purchase
@@ -54,11 +54,15 @@ Twilyte Pro is here, for planning ahead: 14 nights at up to eight places, the mo
 ```
 IN-APP PURCHASE
 Twilyte Pro is one non-consumable purchase, tw_pro_lifetime. To find it: Console, scroll to "The nights ahead", tap "Unlock with Pro". Restore purchases is on the same sheet and in Settings. Locked parts keep their heading and say what they do.
-People who first downloaded a build numbered under 100, when the app sold nothing, get Pro without paying. In the sandbox the original version always reads "1.0", so a reviewer sees the purchase.
+Versions 1.0 and 1.0.1 were free and sold nothing. People who first downloaded one of them (a build numbered under 100) keep every feature without paying. In the sandbox the original version always reads "1.0", so a reviewer sees the purchase.
 The widgets show "Twilyte Pro. Tap to unlock the widgets." until it is bought.
 ```
 
 ## Screenshots
 
-Two to retake or add, each captioned "with Twilyte Pro": the nights ahead
-with places, and the month planner.
+Made: `store-assets/ios-pro/`, three a size, each saying "with Twilyte Pro".
+The order for all eight, the promotional texts, the keywords and the events
+are in [`pro-marketing-plan.md`](pro-marketing-plan.md) and
+[`pro-launch-copy.md`](pro-launch-copy.md). If the forecast moves to
+WeatherKit, "14 nights" here, in the purchase's description and in the app
+becomes 10.

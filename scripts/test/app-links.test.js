@@ -175,3 +175,33 @@ test('the site\'s files: none until the owner\'s IDs are in, then the right shap
   assert.throws(() => links.render({ teamId: '', certs: ['ab:cd'] }), /fingerprint/);
   assert.deepStrictEqual(links.render({ teamId: '', certs: [] }), {});
 });
+
+test('?see= opens the right tab at its planner, holds it while the page grows, and lets go at a touch', () => {
+  const { seePart, goSee, SEE_TABS } = new Function(['SEE_TABS', 'seePart', 'goSee'].map(n => declSource(n)).join('\n') + '\nreturn { seePart, goSee, SEE_TABS };')();
+  assert.deepStrictEqual(['?see=nights', '?lat=1&see=month', '?see=target', '?see=constructor', '?see=', ''].map(seePart), ['nights', 'month', 'target', null, null, null]);
+  const src = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+  for (const part of Object.keys(SEE_TABS)) {
+    assert.ok(src.includes(`id: "see-${part}"`), part + '’s heading');
+    assert.ok(src.includes(`ProLock, { part: "${part}", heading:`), part + ' locked has it too');
+  }
+  assert.match(src, /id: "see-" \+ part/);
+  assert.match(declSource('TwilightApp'), /if \(see\) return SEE_TABS\[see\];/);
+  assert.match(declSource('RealtimeTwilight'), /!seePart\(window\.location\.search\)/, 'the welcome doesn’t cover it');
+
+  const fake = () => {
+    const on = {}, w = { scrollY: 0, y: 900, tick: null, here: false, cleared: 0,
+      setInterval: f => (w.tick = f, 1), clearInterval: () => { w.cleared++; w.tick = null; }, scrollTo: (x, y) => { w.scrollY = y; },
+      addEventListener: (e, f) => { on[e] = f; }, removeEventListener: e => { delete on[e]; }, on,
+      document: { getElementById: id => w.here && id === 'see-nights' ? { getBoundingClientRect: () => ({ top: w.y - w.scrollY }) } : null, querySelector: () => ({ offsetHeight: 60 }) } };
+    return w;
+  };
+  const w = fake(); goSee('nights', w);
+  w.tick(); assert.strictEqual(w.scrollY, 0, 'waits for the heading');
+  w.here = true; w.tick(); assert.strictEqual(w.scrollY, 820);
+  w.y = 1100; w.tick(); assert.strictEqual(w.scrollY, 1020, 'the page grew above it');
+  for (let i = 0; i < 4; i++) w.tick();
+  assert.strictEqual(w.tick, null, 'still for a second: done');
+  assert.deepStrictEqual(Object.keys(w.on), []);
+  const t = fake(); t.here = true; goSee('nights', t); t.on.touchstart(); assert.strictEqual(t.tick, null, 'the person’s own scroll wins');
+  const never = fake(); goSee('nights', never); for (let i = 0; i < 41; i++) never.tick && never.tick(); assert.strictEqual(never.tick, null, 'gives up');
+});

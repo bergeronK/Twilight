@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-w+2C896G8jjfTT7CCYOnmCmd7Sr3e3UWyS/CCXzexCs=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-CPE5glRkxfunt7DAaZyCuaBRe+cRld42O0kq9mzR3c4=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -4946,7 +4946,7 @@ function weekPlannerEl(nights, loc, h24, pro, stale, none, more = {}) {
     style: { maxWidth: 1080, margin: "0 auto", borderTop: `1px solid ${C.line}`, padding: "15px 0 20px" }
   },
     React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 6 } },
-      React.createElement("h2", { style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "The nights ahead"),
+      React.createElement("h2", { id: "see-nights", style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "The nights ahead"),
       React.createElement(ProTag),
       !none && React.createElement("span", { style: { marginLeft: "auto", fontFamily: "var(--font-ui)", fontSize: 12.5, color: C.inkDim } }, "scores out of 100")
     ),
@@ -5904,7 +5904,7 @@ function ProLock({ part, heading }) {
   const [, name, line] = PRO_PARTS.find(p => p[0] === part);
   return React.createElement("div", { style: { padding: heading ? 0 : "12px 0 6px" } },
     heading && React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, marginBottom: 8 } },
-      React.createElement("h2", { style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, heading),
+      React.createElement("h2", { id: "see-" + part, style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, heading),
       React.createElement(ProTag)),
     React.createElement("p", { style: { margin: "0 0 12px", fontFamily: "var(--font-ui)", fontSize: 13.5, lineHeight: 1.5, color: C.inkDim, maxWidth: "52ch" } }, line),
     React.createElement("button", {
@@ -6453,7 +6453,7 @@ function RealtimeTwilight({ redMode } = {}) {
   const [pickerOpen, setPickerOpen] = useState(false);
   // First visit only, and only when arriving on the Console itself.
   const [intro, setIntro] = useState(() => {
-    try { return !localStorage.getItem('tw_welcomed') && !new URLSearchParams(window.location.search).get('tab'); } catch (e) { return false; }
+    try { return !localStorage.getItem('tw_welcomed') && !new URLSearchParams(window.location.search).get('tab') && !seePart(window.location.search); } catch (e) { return false; }
   });
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -8943,7 +8943,7 @@ function TwilightEphemeris({ redMode } = {}) {
     locked ? React.createElement(ProLock, { part: "month", heading: "Plan the month" })
     : React.createElement(React.Fragment, null,
       React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, marginBottom: 2 } },
-        React.createElement("h2", { style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: ".07em", color: "var(--ink-faint)", textTransform: "uppercase" } }, "Plan the month"),
+        React.createElement("h2", { id: "see-month", style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: ".07em", color: "var(--ink-faint)", textTransform: "uppercase" } }, "Plan the month"),
         React.createElement(ProTag)),
       React.createElement(MonthPlanner, {
         lat: latN, lon: lonN, Y, Mo, D, zone: tz || offMin, h24: prefStore.getH24(), place: placeName && placeName !== "Your location" ? placeName : "", onDay: setDateStr,
@@ -11766,7 +11766,7 @@ function StarFinder({ redMode } = {}) {
       locked ? React.createElement(ProLock, { part: "target", heading: "Plan a night" })
       : React.createElement(React.Fragment, null,
         React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, marginBottom: 8 } },
-          React.createElement("h2", { style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "Plan a night"),
+          React.createElement("h2", { id: "see-target", style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "Plan a night"),
           React.createElement(ProTag)),
         React.createElement(memoOf(TargetPlanner), { loc, dso: deepSky, h24, onFind: findLater }))),
     React.createElement(memoOf(PlanetViews), {
@@ -11854,12 +11854,40 @@ function SourcesNote() {
   try { all = JSON.parse(localStorage.getItem('tw_src') || '{}'); } catch (e) {}
   return React.createElement(SourceList, { lines: sourceLines(all, now) });
 }
+// ?see=nights (or month, target) opens the app at that planner, for App Store
+// events and links in the guides: the right tab, then its heading just under
+// the header. The planners' ids are "see-" and the part, locked or not.
+const SEE_TABS = { nights: 'console', month: 'ephemeris', target: 'stars' };
+function seePart(search) {
+  try { const p = new URLSearchParams(search).get('see'); return Object.prototype.hasOwnProperty.call(SEE_TABS, p) ? p : null; } catch (e) { return null; }
+}
+// The page grows as forecasts arrive, so it keeps the heading in place until
+// it has held still for a second, and lets go at the first touch.
+function goSee(part, win = window, every = 250, give = 40) {
+  let still = 0, tries = 0;
+  const stop = () => { win.clearInterval(t); ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => win.removeEventListener(e, stop)); };
+  const t = win.setInterval(() => {
+    const el = win.document.getElementById('see-' + part), bar = win.document.querySelector('header');
+    if (++tries > give) return stop();
+    if (!el) return;
+    const off = el.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 20;
+    const y = win.scrollY;
+    if (Math.abs(off) > 2) win.scrollTo(0, y + off);
+    still = Math.abs(off) <= 2 || win.scrollY === y ? still + 1 : 0;
+    if (still >= 4) stop();
+  }, every);
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => win.addEventListener(e, stop, { passive: true }));
+  return stop;
+}
 function TwilightApp() {
   const [activeTab, setActiveTab] = React.useState(() => {
+    const see = seePart(window.location.search);
+    if (see) return SEE_TABS[see];
     try { const t = new URLSearchParams(window.location.search).get('tab'); if (t === 'console' || t === 'ephemeris' || t === 'stars') return t; } catch (e) {}
     return localStorage.getItem('tw_tab') || 'console';
   });
   const switchTab = t => { window.scrollTo(0, 0); setActiveTab(t); localStorage.setItem('tw_tab', t); };
+  React.useEffect(() => { const see = seePart(window.location.search); if (see) return goSee(see); }, []);
   // Any tab can send the reader to another (goTab).
   React.useEffect(() => {
     const h = e => { if (['console', 'ephemeris', 'stars'].includes(e.detail)) switchTab(e.detail); };

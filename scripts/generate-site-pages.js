@@ -51,6 +51,11 @@ function storeUrl(store, campaign) {
 // and /download/ sends Android phones there. `referrer` carries the campaign
 // to the Play Console's acquisition reports, as `ct` does to App Analytics.
 const PLAY = { id: 'info.twilyte.app', live: false };
+
+// Twilyte Pro. Set live to true and run this file on the day the version that
+// sells it is out: About, Press and the "is it free?" answer then say what it
+// costs and what it does. Until then the pages say nothing of it.
+const PRO = { price: '$4.99', live: false };
 function playUrl(play, campaign) {
   return 'https://play.google.com/store/apps/details?id=' + play.id + '&referrer=' +
     encodeURIComponent('utm_source=twilyte.info&utm_medium=web&utm_campaign=' + campaign);
@@ -273,7 +278,7 @@ const ABOUT = {
   <div>
     <h2>Every stage of twilight</h2>
     <p>Civil, nautical and astronomical dawn and dusk, sunrise and sunset, golden and blue hour, for any date and any place, with a countdown to the next.</p>
-    <p>Add tonight’s sunset to your calendar, or export a whole month.</p>
+    <p>Add tonight’s sunset to your calendar${PRO.live ? '' : ', or export a whole month'}.</p>
   </div>
   ${shot('ephemeris', 'The Ephemeris: the Sun’s height through the day and each stage of twilight.')}
 </section>
@@ -292,7 +297,20 @@ const ABOUT = {
   <p><a href="/sky/">When to look, and what the Moon is doing</a></p>
 </section>
 
-<section class="block">
+${PRO.live ? `<section class="block" id="pro">
+  <p class="kicker">Twilyte Pro</p>
+  <h2>Plan the next clear, dark night</h2>
+  <p>Everything for tonight, where you are, is free. Twilyte Pro is for planning ahead: one purchase, ${PRO.price} in the US, paid once. There’s no subscription.</p>
+  <ul class="points">
+    <li><h3>The nights ahead</h3><p>Two weeks scored for cloud and Moon, up to eight places side by side, and this week’s best night and place named.</p></li>
+    <li><h3>Plan the month</h3><p>The darkest nights, the nights the Milky Way is up, and the evenings the Moon sits low in the twilight.</p></li>
+    <li><h3>Plan a night</h3><p>A planet, a galaxy, a meteor shower or the Milky Way: when it’s highest tonight, and its best nights in the next two months.</p></li>
+    <li><h3>Widgets</h3><p>The next twilight and the week’s nights, on your Home Screen.</p></li>
+  </ul>
+  <p class="fine">Also in Pro: moving Sky View a day either way, the month’s Moon calendar and export, and the navigator’s tools. If you had the app before Pro went on sale, it’s yours free.</p>
+</section>
+
+` : ''}<section class="block">
   <h2>Plain and private</h2>
   <ul class="points">
     <li><h3>No account, no ads, no tracking</h3><p>The astronomy runs on your phone. Your place is only sent out to fetch the cloud forecast.</p></li>
@@ -305,14 +323,14 @@ const ABOUT = {
 <section class="block">
   <details>
     <summary>For navigators</summary>
-    <p>Folded away in the Stars tab: the navigation stars, the sextant window, sight reduction with a three-star fix, and Aim Assist to find a star in the sextant’s view.</p>
+    <p>${PRO.live ? 'With Twilyte Pro, folded' : 'Folded'} away in the Stars tab: the navigation stars, the sextant window, sight reduction with a three-star fix, and Aim Assist to find a star in the sextant’s view.</p>
   </details>
 </section>
 
 <section class="block">
   <h2>Questions</h2>
   <div class="faq">
-    <details><summary>Is Twilyte free?</summary><p>Yes. The website and the iPhone and iPad app are free to use, with no ads.</p></details>
+    <details><summary>Is Twilyte free?</summary><p>${PRO.live ? `Yes, with no ads and no subscription. In the iPhone and iPad app, everything for tonight is free, and <a href="#pro">Twilyte Pro</a>, for planning ahead, is one purchase of ${PRO.price} (prices vary by country). The website is free to use.` : 'Yes. The website and the iPhone and iPad app are free to use, with no ads.'}</p></details>
     <details><summary>Which devices does it run on?</summary><p>iPhone and iPad, from the App Store. Anything else, Android phones and Windows, Mac or Linux computers, runs it in a web browser at twilyte.info; on Android you can add it to the home screen and open it like an app.</p></details>
     <details><summary>Does it work offline?</summary><p>Once it has loaded, yes: the sky, the twilight times and Sky View work without a connection. The cloud forecast and place search need one.</p></details>
     <details><summary>What is twilight?</summary><p>The light left in the sky while the Sun is just below the horizon, morning and evening. It comes in three stages by how far down the Sun is: civil twilight to 6°, nautical to 12° and astronomical to 18°. After astronomical dusk the sky is fully dark. See the <a href="/twilight-times/">twilight times</a> for your city.</p></details>
@@ -386,12 +404,17 @@ const PRESS = {
   <p>Twilyte is a twilight and stargazing app for iPhone, iPad and the web. It paints the sky over you as it is right now, counts down to each stage of twilight, gives your sky’s Bortle class from NASA’s satellite measurements of night lights, and picks up to three things worth a look tonight. Sky View names the stars your phone points at, and a red light mode keeps your night vision. There’s no account, no ads and no tracking: the astronomy is worked out on the device, and its sunrise and sunset agree with professional astronomy software to within 23 seconds.</p>
 </section>
 
-<section class="block">
+${PRO.live ? `<section class="block">
+  <h2>Twilyte Pro</h2>
+  <p>Twilyte Pro answers the question before “what’s that star?”: which night, and where? It scores the nights ahead for cloud and Moon, compares up to eight places and names this week’s best, picks out the month’s darkest and Milky Way nights, finds the best nights for any planet, galaxy or meteor shower, and puts the next twilight on the Home Screen. It’s one purchase, paid once.</p>
+</section>
+
+` : ''}<section class="block">
   <h2>Facts</h2>
   <dl class="facts">
     <div><dt>Name</dt><dd>Twilyte (on the App Store: Twilyte: Twilight &amp; Night Sky)</dd></div>
     <div><dt>Platforms</dt><dd>${PLAY.live ? 'iPhone and iPad, from the App Store; Android, from Google Play; any modern browser, at twilyte.info' : 'iPhone and iPad, from the App Store; any modern browser, at twilyte.info'}</dd></div>
-    <div><dt>Price</dt><dd>Free</dd></div>
+    <div><dt>Price</dt><dd>${PRO.live ? `Free, with no ads. Twilyte Pro is one purchase of ${PRO.price} in the US, with no subscription; people who had the app before Pro have it free` : 'Free'}</dd></div>
     <div><dt>Category</dt><dd>Reference</dd></div>
     <div><dt>Made by</dt><dd>An independent developer</dd></div>
     <div><dt>App Store</dt><dd><a href="${store('press')}">Twilyte on the App Store</a></dd></div>${PLAY.live ? `
@@ -406,7 +429,8 @@ const PRESS = {
   <ul class="thumbs">
 ${SHOT_LIST.map(([n, label], i) => `    <li><a href="/store-assets/ios/iphone-6.9-0${i + 1}-${n}.png" download><img src="/assets/shots/${n}-360.webp" width="360" height="782" alt="" loading="lazy">${label}</a></li>`).join('\n')}
   </ul>
-  <p><a href="/icon-512.png" download>App icon, 512 × 512 PNG</a> · <a href="/og-image.png" download>Social card, 1200 × 630 PNG</a></p>
+${PRO.live ? `  <p>Twilyte Pro: <a href="/store-assets/ios-pro/iphone-6.9-pro-01-nights.png" download>the nights ahead</a> · <a href="/store-assets/ios-pro/iphone-6.9-pro-02-month.png" download>plan the month</a> · <a href="/store-assets/ios-pro/iphone-6.9-pro-03-target.png" download>plan a night</a></p>
+` : ''}  <p><a href="/icon-512.png" download>App icon, 512 × 512 PNG</a> · <a href="/og-image.png" download>Social card, 1200 × 630 PNG</a></p>
 </section>
 </main>`,
 };
@@ -433,7 +457,7 @@ function updateSitemap(xml, today) {
   return xml;
 }
 
-module.exports = { COUNTER, render, updateSitemap, storeUrl, appStore, playUrl, PLAY, PAGES, SITEMAP_ENTRIES };
+module.exports = { COUNTER, render, updateSitemap, storeUrl, appStore, playUrl, PLAY, PRO, PAGES, SITEMAP_ENTRIES };
 
 if (require.main === module) {
   for (const [f, text] of Object.entries(render())) {

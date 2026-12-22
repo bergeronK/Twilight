@@ -23,10 +23,10 @@ fresh session (or a Cowork session) never has to re-derive project state.
 
 - **Live: v170** on twilyte.info (`main` at the merge of #164). No open PRs.
   Tests: all pass but one known `todo` (the iOS heading at beta 135).
-- **iOS 1.0: build 3 approved by App Review (owner, 2026-11-16)**,
+- **iOS 1.0 is live on the App Store (owner, 2026-12-22).** Build 3,
+  approved by App Review 2026-11-16,
   manual release, App Store Connect app ID 6819388363. Ask whether
-  Release This Version has been clicked and the EU trader-status question
-  answered. The Xcode project is at Build 3, so the next upload is 4 (and
+  the EU trader-status question is answered. The Xcode project is at Build 3, so the next upload is 4 (and
   under 100 while the app sells nothing; see `monetization.test.js`).
 - **The store listing for launch (2026-11-16)**: the store name is now
   **"Twilyte: Twilight & Night Sky"** (owner: twilight is morning and
@@ -43,7 +43,7 @@ fresh session (or a Cowork session) never has to re-derive project state.
   2026-11-16): don't raise it before then.
 - **Waiting on the owner** (ask about these; don't re-ask the decisions
   listed under "Owner decisions made"):
-  1. Release This Version; the EU trader-status question.
+  1. The EU trader-status question.
   2. **The Open-Meteo email: drafted 2026-11-06, not sent** (owner,
      2026-11-16). It asks about commercial use, and must be settled before
      Pro goes on sale. Their answer decides between their paid API and
@@ -68,7 +68,18 @@ fresh session (or a Cowork session) never has to re-derive project state.
 - **Twilyte Pro is built and off (2026-12-22, PR #186).** Everything that
   sells is in the code behind the empty `RC_KEYS`: see "Twilyte Pro" under
   Architecture. Left for the owner: the key, the store product, Build 100,
-  a sandbox purchase and the widgets on a real phone.
+  a sandbox purchase and the widgets on a real phone. `PRO.live` in
+  `scripts/generate-site-pages.js` turns on the site's Pro words that day.
+- **How Pro is to be sold: `docs/pro-marketing-plan.md`** (2026-12-22), its
+  texts in `docs/pro-launch-copy.md` (limits held by
+  `pro-launch-copy.test.js`), its pictures in `store-assets/ios-pro/`
+  (`generate-pro.js`). **Owner's terms: no budget, launch when it's ready,
+  no audience, little time, nothing under their own name.** It proposes a
+  free 1.0.1 (Build 4) in January, Pro on 30 March 2027. **Ask the owner:**
+  WeatherKit on the iPhone instead of a monthly forecast bill (10 nights,
+  not 14); tonight and tomorrow open before the lock (they chose to lock all
+  four whole); the ratings prompt (not built); the GitHub form's link on
+  Help, whose address carries their name; selling in the EU.
 - Possible next work, only when asked: a forecast Worker
   once Open-Meteo answers; **the 2025 light-pollution data, for 1.1**
   (owner, 2026-11-21). NASA published VNP46A4 2025 (Collection 2, `5200`)
@@ -603,7 +614,11 @@ stargazer is the default, navigator material is kept whole but folded.
     change both, plus `scripts/test/fixtures/widget.json`.** CI draws every
     state to pictures (artifacts of both native jobs, and in the log as
     `PICTURE <name> <base64>` lines for a session that can't download them).
-  - `pro-planners.test.js`, `monetization.test.js`.
+  - **`?see=nights`** (or `month`, `target`) opens the right tab at that
+    planner, locked or not, in the app and on the web (`seePart`, `goSee`;
+    the headings' ids are `see-` and the part): for App Store events and
+    links. Not `twilyte://`, which iOS opens only from our own widget.
+  - `pro-planners.test.js`, `monetization.test.js`, `app-links.test.js`.
 - **Console horizon view (redesign direction A)** — the Console's first
   screen: a painted panorama of this location's sky now, the verdict over
   it, tonight as one ribbon, three facts. **The default since 2026-09-23**

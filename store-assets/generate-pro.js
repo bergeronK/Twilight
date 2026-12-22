@@ -36,18 +36,18 @@ const to = (re, more) => async page => {
   await page.waitForTimeout(700);
 };
 const SHOTS = [
-  { name: 'nights', tab: 'console', after: to(/nights ahead/i), head: 'Pick the night.<br>And the place.', sub: '14 nights, eight places, with Twilyte Pro' },
+  { name: 'nights', tab: 'console', after: to(/nights ahead/i), head: 'Pick the night.<br>And the place.', sub: 'Two weeks ahead, with Twilyte Pro' },
   { name: 'month', tab: 'ephemeris', after: to(/plan the month/i), head: 'The month’s<br>darkest nights', sub: 'Plan the month with Twilyte Pro' },
-  { name: 'target', tab: 'stars', after: to(/plan a night/i), head: 'When to see<br>what you came for', sub: 'Plan a night with Twilyte Pro' },
+  { name: 'target', tab: 'stars', after: to(/plan a night/i), head: 'Mars, a galaxy,<br>the Milky Way: when', sub: 'Plan a night with Twilyte Pro' },
 ];
 
 /* The app's own painting for a real place and moment, at any size: the
    first-run welcome covers the screen with it, so this opens that, leaves out
    its words and the painting's own lettering, and takes the picture. */
-async function paint(browser, w, h, k, at, over, file) {
+async function paint(browser, w, h, k, at, over, file, tall = 1.42) {
   // The welcome puts its horizon 56% down and words on the ground below;
   // here the ground is only a strip, so the view is taller than the picture.
-  const ctx = await browser.newContext({ viewport: { width: w / k, height: Math.round(h / k * 1.42) }, deviceScaleFactor: k, timezoneId: 'America/Phoenix', reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: w / k, height: Math.round(h / k * tall) }, deviceScaleFactor: k, timezoneId: 'America/Phoenix', reducedMotion: 'reduce', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     window.Capacitor = { getPlatform: () => 'ios', Plugins: {} };
@@ -81,7 +81,7 @@ function moonsArc() {
   return '<svg width="512" height="512" viewBox="0 0 512 512">' + lit.map((l, i) => {
     const x = 256 + (i - 3) * 66, y = 128 + (i - 3) * (i - 3) * 8;
     return `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#171d33"/>` +
-      (l ? `<path d="${moonPhasePath(Math.abs(l), r)}" fill="#f2ead8"${l < 0 ? ' transform="scale(-1 1)"' : ''}/>` : `<circle r="${r + 8}" fill="none" stroke="#e8b563" stroke-width="4"/>`) + '</g>';
+      (l ? `<path d="${moonPhasePath(Math.abs(l), r)}" fill="#f2ead8"${l < 0 ? ' transform="scale(-1 1)"' : ''}/>` : `<circle r="${r + 8}" fill="#171d33" stroke="#e8b563" stroke-width="4"/>`) + '</g>';
   }).join('') + '</svg>';
 }
 // Each moment is real: Pro's own card is the thin Moon in the west at dusk
@@ -110,7 +110,7 @@ if (require.main === module) (async () => {
       await paint(browser, 1920, 1080, 2, at, null, name + '-card.png');
       await paint(browser, 1080, 1920, 2, at, null, name + '-detail.png');
     }
-    await paint(browser, 1024, 1024, 2, '2027-04-07T02:20:00Z', moonsArc(), 'iap-1024.png');
+    await paint(browser, 1024, 1024, 2, '2027-04-07T02:20:00Z', moonsArc(), 'iap-1024.png', 1.6);
   }
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
