@@ -65,8 +65,11 @@ fresh session (or a Cowork session) never has to re-derive project state.
      the countdown after the background.
   6. Deploy the alerts Worker (not yet); the old 1-year visitor hashes;
      the DNS move to Cloudflare (keep Microsoft's mail records).
-- **Nothing in engineering is waiting.** Possible next work, only when
-  asked: Pro's 1.1 code once the decisions are made; a forecast Worker
+- **Twilyte Pro is built and off (2026-12-22, PR #186).** Everything that
+  sells is in the code behind the empty `RC_KEYS`: see "Twilyte Pro" under
+  Architecture. Left for the owner: the key, the store product, Build 100,
+  a sandbox purchase and the widgets on a real phone.
+- Possible next work, only when asked: a forecast Worker
   once Open-Meteo answers; **the 2025 light-pollution data, for 1.1**
   (owner, 2026-11-21). NASA published VNP46A4 2025 (Collection 2, `5200`)
   in March 2026; `lp/` is still 2024. The `EARTHDATA_TOKEN` secret expires
@@ -557,6 +560,39 @@ stargazer is the default, navigator material is kept whole but folded.
 - **`scripts/verify-build.js`**: CI build guard — asserts exactly 5 inline
   scripts, syntax-checks them, and asserts the CSP hashes match. Runs in
   `.github/workflows/build-guard.yml` on every push/PR.
+- **Twilyte Pro (2026-12-22, PR #186; inert until `RC_KEYS` has a key).**
+  Owner: all four existing parts locked as `docs/monetization.md` lists them,
+  four new ones, the website free with "PRO" and "free preview".
+  - **Gates.** `PRO_PARTS` is the one list (nights, month, target, widgets,
+    time, moon, nav). `useLocked()` / `proLocked()`: locked only where the
+    store sells it and this phone hasn't got it. A locked part is never
+    hidden: `ProLock({part, heading})` keeps its heading and says what it
+    does, and opens `ProSheet` (price from the store, all of it listed,
+    Restore; `usePurchase`, `purchaseWords`). `rcHeld` gives Pro to a phone
+    with traces of an earlier build (`tw_first`), beside `earlySupporter`.
+  - **One night, one function:** `nightSky(lat, lon, mid)` (10-minute
+    samples, noon to noon) gives the dark, moonless and Milky Way spans that
+    every planner and the widgets read. Held to PyEphem by
+    `pro-plan-reference.json` (`scripts/pro-plan-reference.py`): within 1.5
+    minutes, the Milky Way's within 5.
+  - **Console, `NightPlanner`:** 14 nights (the second week folded), each
+    opening to dark hours, Moon and cloud; up to eight saved places compared
+    (`planPlaces`, one Open-Meteo request for all: `planFetch`, kept 3 h
+    fresh and 12-24 h stale in `tw_plan`), the best named by score weighed by
+    Bortle class (`skyWorth`, `bestOuting`).
+  - **Ephemeris, `MonthPlanner`:** dark skies, the Milky Way, or the Moon low
+    in the twilight; best nights, the calendar, a chart of every night.
+  - **Stars, `TargetPlanner`:** one target's path tonight, its best nights
+    in two months, its year. `findLater` opens Sky View on it at its best.
+  - **Widgets.** `widgetData` writes two weeks (stages with sky colours,
+    nights with scores) as JSON; the `TwilyteWidget` plugin keeps it (iOS App
+    Group `group.info.twilyte.app`; Android SharedPreferences), and the
+    widgets only pick the part for now. iOS: target `TwilyteWidgetExtension`
+    (`native/ios/App/TwilyteWidget/`, iOS 16+; Version and Build must match
+    the app's). Android: `TwilyteWidgets.java`. **Change the JSON's shape and
+    change both, plus `scripts/test/fixtures/widget.json`.** CI draws every
+    state to pictures (artifacts of both native jobs).
+  - `pro-planners.test.js`, `monetization.test.js`.
 - **Console horizon view (redesign direction A)** — the Console's first
   screen: a painted panorama of this location's sky now, the verdict over
   it, tonight as one ribbon, three facts. **The default since 2026-09-23**
@@ -2177,6 +2213,11 @@ things a syntax check cannot see:
   15 while tilting); `mwReusable`'s rules and `mwShift` against the exact
   projection; the four memoised sections and their stable props. All 24
   mutations of it were seen to fail.
+- **`pro-planners.test.js`** — Pro's planners against PyEphem and dated
+  events (Jupiter's 2027 opposition, January 2027's Moons), the places'
+  request and keeping, the best outing, calendar events read back, the
+  widgets' data and that both native halves read its keys. 19 mutations
+  seen to fail.
 - **`android-app.test.js`** — the Android app's two plugins against the
   page's side (names, methods, every key sent read, registered before the
   bridge, the FileProvider, no calendar permission, `ACTION_INSERT` in
