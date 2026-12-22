@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-i8AflSclKWODWzj1qr2Dnr2hQ5f7non0QqiaSGNjtp8=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-6fzf40KBfOgqApHjSWuHZyODbym9JNqcEB0Kbyzq+Xw=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -7499,18 +7499,18 @@ function bestNights(nights, kind, count = 5) {
     .sort((a, b) => b.weekend - a.weekend || nightWorth(b, kind) - nightWorth(a, kind)).slice(0, count)
     .sort((a, b) => a.day - b.day);
 }
-/* The next night after `mid` with half an hour of the Milky Way's centre up
-   in a dark, moonless sky; 'never' where it can't happen from this
+/* The next night after `mid` with half an hour of dark, moonless sky, or of
+   the Milky Way's centre in one; 'never' where it can't happen from this
    latitude. The Sun and the centre first, which are quick, then the Moon. */
-function nextMilky(lat, lon, mid) {
+function nextNight(lat, lon, mid, kind) {
   for (let k = 1; k <= 370; k++) {
     const m = mid + k * 86400000;
     let maybe = false;
     for (let h = -9; h <= 9 && !maybe; h++) {
       const d = new Date(m + h * 3600000);
-      maybe = starHcZn(CORE_RA, CORE_DEC, lat, lon, d).alt >= CORE_UP - 3 && sunAltitude(d, lat, lon) <= -16;
+      maybe = (kind === 'dark' || starHcZn(CORE_RA, CORE_DEC, lat, lon, d).alt >= CORE_UP - 3) && sunAltitude(d, lat, lon) <= -16;
     }
-    if (maybe && spanHours(nightSky(lat, lon, m).milky) >= 0.5) return m;
+    if (maybe && spanHours(nightSky(lat, lon, m)[kind === 'dark' ? 'moonless' : 'milky']) >= 0.5) return m;
   }
   return 'never';
 }
@@ -7522,7 +7522,7 @@ function monthWords(nights, kind, date, fmt, next) {
   }
   const run = bestRun(nights, kind);
   if (kind === 'dark') {
-    if (!run) return nights.some(n => n.dark.length) ? 'The Moon lights every dark hour this month.' : 'It never gets fully dark here this month.';
+    if (!run) return (nights.some(n => n.dark.length) ? 'The Moon lights every dark hour this month.' : 'It never gets fully dark here this month.') + (next && next !== 'never' ? ` The next dark, moonless night is ${next}.` : '');
     return (run.from === run.to ? `The darkest night is ${date(run.from)}` : `The darkest nights are ${date(run.from)} to ${date(run.to)}`) + `, with up to ${durWords(run.hours)} fully dark and moonless.`;
   }
   if (run) {
@@ -7596,9 +7596,12 @@ function MonthPlanner({ lat, lon, Y, Mo, D, zone, offOf, h24, place, onDay }) {
   const on = (y, m, d, o) => new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString([], { timeZone: 'UTC', ...o });
   const date = d => on(Y, Mo, d, { day: 'numeric', month: 'short' });
   const next = useMemo(() => {
-    if (!nights || kind !== 'milky' || bestRun(nights, 'milky')) return null;
-    const t = nextMilky(lat, lon, nights[nights.length - 1].mid);
-    return t === 'never' ? t : new Date(t - 6 * 3600000).toLocaleDateString([], { timeZone: 'UTC', day: 'numeric', month: 'long' });
+    if (!nights || kind === 'moon' || bestRun(nights, kind)) return null;
+    const t = nextNight(lat, lon, nights[nights.length - 1].mid, kind);
+    if (t === 'never') return t;
+    // The evening's own date, on the clock there.
+    const g = new Date(t - 6 * 3600000), o = offOf(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate());
+    return new Date(+g + o * 60000).toLocaleDateString([], { timeZone: 'UTC', day: 'numeric', month: 'long' });
   }, [nights, kind]);
   const ui = { fontFamily: 'var(--font-ui)' };
   const p = (text, more) => React.createElement('p', { style: { ...ui, margin: '0 0 6px', fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-dim)', maxWidth: '60ch', ...more } }, text);
@@ -10350,8 +10353,8 @@ function TargetCurve({ n, need, fmt, label }) {
   for (let i = a; i <= b; i++) pts.push(`${x(i).toFixed(1)},${y(n.alt[i]).toFixed(1)}`);
   const lit = n.use.map(([s, e]) => { const q = []; for (let i = a; i <= b; i++) { const t = n.t0 + i * n.step; if (t >= s && t <= e) q.push(`${x(i).toFixed(1)},${y(n.alt[i]).toFixed(1)}`); } return q; });
   const stops = [];
-  for (let i = a; i <= b; i += 2) stops.push(React.createElement('stop', { key: i, offset: ((i - a) / (b - a) * 100).toFixed(1) + '%', stopColor: skyColors(n.sun[i]).s }));
-  const small = { fontFamily: 'var(--font-ui)', fontSize: 11, fill: 'var(--ink-dim)' };
+  for (let i = a; i <= b; i += 2) stops.push(React.createElement('stop', { key: i, offset: ((i - a) / (b - a) * 100).toFixed(1) + '%', stopColor: skyColors(Math.max(-14, n.sun[i])).s }));
+  const small = { fontFamily: 'var(--font-ui)', fontSize: 11, fill: 'var(--ink-dim)', paintOrder: 'stroke', stroke: 'rgba(0,0,0,.55)', strokeWidth: 2.5, strokeLinejoin: 'round' };
   const mark = longestSpan(n.use);
   return React.createElement('svg', { role: 'img', 'aria-label': label, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', width: '100%', maxWidth: 460, height: 'auto' } },
     React.createElement('defs', null, React.createElement('linearGradient', { id: 'tgt-sky' }, stops)),
@@ -10383,7 +10386,9 @@ function TargetPlanner({ loc, dso, h24, onFind }) {
     if (!id && !auto) {
       timer = setTimeout(() => {
         const best = PLANET_ORDER.map(name => ({ name, w: targetNight({ name, kind: 'planet' }, place.lat, place.lon, m).worth })).sort((a, b) => b.w - a.w)[0];
-        if (live) setAuto(best.w > 0 ? best.name : 'core');
+        // No planet tonight: something that is up from here at some time of year.
+        const other = () => ['core', 'Andromeda Galaxy', 'Vega'].find(x => { const t = targets.find(q => q.id === x); return t && !targetNever(t, place.lat, targetYear(t, place.lat, place.lon, place.tz, Date.now())); });
+        if (live) setAuto(best.w > 0 ? best.name : other() || 'core');
       }, 200);
       return () => { live = false; clearTimeout(timer); };
     }

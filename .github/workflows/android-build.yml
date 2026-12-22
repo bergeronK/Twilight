@@ -62,7 +62,7 @@ jobs:
 
       - name: Build the debug app
         working-directory: native/android
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
 
       # What went into the app: the bundled web app, and no permission the
       # privacy policy doesn't name (no calendar access: the app adds events

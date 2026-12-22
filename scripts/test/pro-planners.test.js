@@ -19,7 +19,7 @@ const m = extract(['D2R', 'R2D', 'sin', 'cos', 'asin', 'acos', 'atan2', 'rev', '
   'SUN_THR', 'TWILIGHT_WORDS', 'twilightWord', 'hx', 'toHex', 'lerpC', 'skyColors', 'dtf', 'tzOffset', 'localMidnight', 'dateKey', 'knownTz', 'placeName', 'spotName',
   'scoreHours', 'summarize', 'scoreRating', 'SCORE_SHORT', 'weekOutlook', 'CORE_RA', 'CORE_DEC', 'CORE_UP', 'spansWhere', 'nightSky', 'spanHours', 'longestSpan',
   'durWords', 'nightWords', 'cloudWords', 'nightICS', 'calendarOf', 'PLACES_FREE', 'PLACES_PRO', 'kmApart', 'planPlaces', 'planKey', 'planFetch', 'planUse', 'keptScores',
-  'skyWorth', 'bestOuting', 'WIDGET_DAYS', 'widgetData', 'icsEvents', 'monthNight', 'moonLowEvents', 'moonEventWords', 'nightWorth', 'bestRun', 'bestNights', 'nextMilky', 'monthWords',
+  'skyWorth', 'bestOuting', 'WIDGET_DAYS', 'widgetData', 'icsEvents', 'monthNight', 'moonLowEvents', 'moonEventWords', 'nightWorth', 'bestRun', 'bestNights', 'nextNight', 'monthWords',
   'NAV_STARS', 'PLANET_ORDER', 'TARGET_NEEDS', 'planTargets', 'targetAt', 'targetNight', 'comingNight', 'bestTargetNights', 'targetYear', 'targetNightWords', 'targetNever', 'COMPASS16', 'compass16', 'COMPASS_WORDS', 'compassWord', 'theName', 'targetThe', 'capFirst', 'whereWords']);
 const H = 3600000, DAY = 24 * H;
 const BOSTON = { name: 'Boston, MA', lat: 42.36, lon: -71.06, tz: 'America/New_York' };
@@ -152,15 +152,19 @@ test('the month: its darkest run lies round the new Moon, weekends first in the 
   assert.ok(n[0].weekend && !n[2].weekend, 'Friday the 1st, Sunday the 3rd');
   assert.match(m.monthWords(n, 'dark', d => 'D' + d, clock(BOSTON.tz)), new RegExp(`^The darkest nights are D${run.from} to D${run.to}, with up to 11 h`));
   assert.match(m.monthWords(month({ lat: 51.5, lon: 0 }, 2027, 6, 60), 'dark', String, String), /^It never gets fully dark here this month\.$/);
+  // Tromsø's Sun gets 18° down again from mid-September, full Moon on the 15th.
+  const back = m.nextNight(69.65, 18.96, Date.parse('2027-06-30T22:00Z'), 'dark');
+  assert.ok(back > Date.parse('2027-09-17') && back < Date.parse('2027-09-30'), new Date(back).toISOString());
+  assert.match(m.monthWords(month({ lat: 69.65, lon: 18.96 }, 2027, 6, 120), 'dark', String, String, 'September 26'), /The next dark, moonless night is September 26\.$/);
 });
 
 test('the Milky Way: none in January, the next good night, and never from far north', () => {
   const jan = month(BOSTON, 2027, 1, -300);
   assert.strictEqual(m.bestRun(jan, 'milky'), null);
   assert.deepStrictEqual(m.bestNights(jan, 'milky'), []);
-  const next = m.nextMilky(BOSTON.lat, BOSTON.lon, jan[30].mid);
+  const next = m.nextNight(BOSTON.lat, BOSTON.lon, jan[30].mid, 'milky');
   assert.ok(next > Date.parse('2027-02-20') && next < Date.parse('2027-03-20'), new Date(next).toISOString());
-  assert.strictEqual(m.nextMilky(60, 10, jan[30].mid), 'never');
+  assert.strictEqual(m.nextNight(60, 10, jan[30].mid, 'milky'), 'never');
   assert.match(m.monthWords(jan, 'milky', String, String, 'never'), /From this latitude it never gets high enough/);
   assert.match(m.monthWords(jan, 'milky', String, String, 'March 4'), /The next good night is March 4\.$/);
   const jun = month(CANYON, 2027, 6, -420), run = m.bestRun(jun, 'milky');
