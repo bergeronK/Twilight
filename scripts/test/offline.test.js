@@ -97,7 +97,7 @@ test('no forecast: offline or failed, said once in each place', () => {
 });
 
 test('the week planner stays, and says why it has nothing, or how old its forecast is', () => {
-  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
+  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('skyWorth')}\n${declSource('bestOuting')}\n${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
     R, C, () => null, s => s >= 78 ? 'Excellent' : 'Poor', { clear: 'clear' }, (l, o) => new Intl.DateTimeFormat(l, o));
   const loc = { tz: 'America/Denver' };
   const none = m.noWxWords('offline', 'week');
@@ -108,7 +108,7 @@ test('the week planner stays, and says why it has nothing, or how old its foreca
   assert.deepStrictEqual(t, ['The nights ahead', none]);
   assert.strictEqual(week([], loc, true, false, null, none), null, 'Pro off: hidden as ever');
   // A saved forecast: its age, then the nights.
-  const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, factor: 'clear' } }];
+  const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, endMs: NOW + 2 * H, factor: 'clear' } }];
   const old = texts(week(nights, loc, true, true, 'forecast from 3 hours ago, for a place 12 km away', null));
   assert.deepStrictEqual(old.slice(0, 3), ['The nights ahead', 'scores out of 100', 'Forecast from 3 hours ago, for a place 12 km away.']);
   assert.ok(old.includes('Tonight'));
@@ -290,10 +290,10 @@ test('a failed quiet try with a saved place says so under the painting, with Try
 // where the data is shown (checked 2026-11-04); the footer had named it only
 // for the place search.
 test('the week planner credits Open-Meteo when it shows a forecast, and the footer says what for', () => {
-  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
+  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('skyWorth')}\n${declSource('bestOuting')}\n${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
     R, C, () => null, s => s >= 78 ? 'Excellent' : 'Poor', { clear: 'clear' }, (l, o) => new Intl.DateTimeFormat(l, o));
   const loc = { tz: 'America/Denver' };
-  const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, factor: 'clear' } }];
+  const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, endMs: NOW + 2 * H, factor: 'clear' } }];
   const links = n => n == null || typeof n !== 'object' ? [] : [...(n.t === 'a' ? [n] : []), ...(n.c || []).flatMap(links)];
   const shown = week(nights, loc, true, true, null, null);
   assert.deepStrictEqual(texts(shown).slice(-3), ['Cloud forecast by ', 'Open-Meteo.com', ' (CC BY 4.0).']);

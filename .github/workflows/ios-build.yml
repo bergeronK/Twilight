@@ -97,6 +97,10 @@ jobs:
           w=native/ios/App/TwilyteWidget
           swiftc -parse-as-library "$w/WidgetModel.swift" "$w/WidgetViews.swift" scripts/widget-shots.swift -o shots
           ./shots scripts/test/fixtures/widget.json ios-widgets
+          echo '::group::widget pictures (base64)'
+          for f in ios-widgets/*.png; do sips -Z 676 "$f" --out "$f" >/dev/null; done
+          python3 scripts/print-pictures.py ios-widgets
+          echo '::endgroup::'
 
       # Building is not launching: an app built with the current SDK and no
       # UIScene life cycle compiles cleanly and is then stopped at launch,

@@ -11,12 +11,13 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { extract } = require('./extract.js');
+const { declSource } = require('./extract.js');
 const links = require('../generate-app-links.js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const { appLinkHref, listenForAppLinks } = extract(['appLinkHref', 'listenForAppLinks', 'NATIVE_FILES']);
+const { appLinkHref, listenForAppLinks } = new Function(['appLinkHref', 'listenForAppLinks', 'NATIVE_FILES', 'WIDGET_PRO_URL', 'openPro', 'proAsked'].map(n => declSource(n)).join('\n') +
+  '\nfunction proLocked() { return !!global.__locked; }\nreturn { appLinkHref, listenForAppLinks };')();
 
 test('a link to the home page becomes the same address in the app', () => {
   const at = 'https://twilyte.info/?lat=51.51&lon=-0.13&name=London&tz=Europe%2FLondon';
@@ -70,6 +71,31 @@ test('the apps listen for links, at launch and while open', async () => {
   const quiet = fakeApp('ios', null);
   await run(quiet.win);
   assert.deepStrictEqual(quiet.went, []);
+});
+
+test('a locked widget opens the Pro sheet, once a launch, and nothing when Pro is theirs', async () => {
+  const asked = [], store = new Map();
+  global.CustomEvent = global.CustomEvent || class { constructor(t, o) { this.type = t; this.detail = o.detail; } };
+  const had = Object.getOwnPropertyDescriptor(global, 'sessionStorage');
+  Object.defineProperty(global, 'sessionStorage', { configurable: true, value: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, v) } });
+  try {
+    const start = async sold => {
+      const app = fakeApp('ios', 'twilyte://pro');
+      app.win.dispatchEvent = e => asked.push(e.detail);
+      global.__locked = sold;
+      await run(app.win);
+      return app;
+    };
+    const a = await start(true);
+    assert.deepStrictEqual([asked, a.went], [['widgets'], []]);
+    await start(true); // the page loads again (back from Help) in the same launch
+    assert.deepStrictEqual(asked, ['widgets']);
+    await run(a.win, () => a.handlers.appUrlOpen({ url: 'twilyte://pro' }));
+    assert.deepStrictEqual(asked, ['widgets', 'widgets'], 'a tap while it’s open does');
+    global.__locked = false;
+    await run(a.win, () => a.handlers.appUrlOpen({ url: 'twilyte://pro' }));
+    assert.strictEqual(asked.length, 2, 'nothing to sell');
+  } finally { delete global.__locked; if (had) Object.defineProperty(global, 'sessionStorage', had); else delete global.sessionStorage; }
 });
 
 test('the web app, and an app without the plugin, carry on as before', async () => {

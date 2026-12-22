@@ -16,6 +16,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -96,7 +97,11 @@ public abstract class TwilyteWidgets extends AppWidgetProvider {
             // Upright, a widget is its least width by its greatest height.
             int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
             RemoteViews v = draw(c, s, now, w > 0 ? w : 160, h > 0 ? h : 110);
-            Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            // A tap opens the app; on a locked widget, at the Pro sheet
+            // (WIDGET_PRO_URL in index.html).
+            Intent open = s != null && s.optBoolean("locked")
+                ? new Intent(Intent.ACTION_VIEW, Uri.parse("twilyte://pro"), c, MainActivity.class)
+                : new Intent(c, MainActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
             v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             m.updateAppWidget(id, v);
         }
@@ -219,6 +224,8 @@ public abstract class TwilyteWidgets extends AppWidgetProvider {
             JSONObject n = a.optJSONObject(from + i);
             if (scored && n != null) best = Math.max(best, n.optInt("score", 0));
         }
+        // The short ones drop the heading, then the Moons, before they'd clip.
+        v.setViewVisibility(R.id.w_top, h < 124 ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.w_head, s.optString("place"));
         v.setTextViewText(R.id.w_unit, scored ? "Clear and dark, out of 100" : "Hours dark, no Moon");
         for (int i = 0; i < 7; i++) {
@@ -227,6 +234,7 @@ public abstract class TwilyteWidgets extends AppWidgetProvider {
             if (n == null) continue;
             boolean has = scored && n.has("score"), top = has && best >= 40 && n.optInt("score") == best;
             v.setTextViewText(COL_DAY[i], i == 0 ? "Now" : n.optString("day"));
+            v.setViewVisibility(COL_MOON[i], h < 96 ? View.GONE : View.VISIBLE);
             v.setImageViewBitmap(COL_MOON[i], moon(c, n, 24));
             v.setTextViewText(COL_NUM[i], has ? String.valueOf(n.optInt("score")) : scored ? "\u2013" : String.valueOf(Math.round(n.optDouble("hours"))));
             v.setTextColor(COL_NUM[i], top ? BRASS : WHITE);

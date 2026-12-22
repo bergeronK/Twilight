@@ -17,10 +17,10 @@ global.localStorage = localStorage;
 const m = extract(['D2R', 'R2D', 'sin', 'cos', 'asin', 'acos', 'atan2', 'rev', 'jd', 'gmst', 'sunRaDec', 'sunHcZn', 'sunAltitude', 'MOON_LR', 'MOON_B',
   'moonEcliptic', 'moonState', 'moonTopo', 'moonAltSeen', 'moonHP', 'moonSD', 'moonElong', 'starHcZn', 'planetGeo', 'planetAltAz', 'scanCrossings', 'refineCrossing',
   'SUN_THR', 'TWILIGHT_WORDS', 'twilightWord', 'hx', 'toHex', 'lerpC', 'skyColors', 'dtf', 'tzOffset', 'localMidnight', 'dateKey', 'knownTz', 'placeName', 'spotName',
-  'scoreHours', 'summarize', 'scoreRating', 'SCORE_SHORT', 'weekOutlook', 'CORE_RA', 'CORE_DEC', 'CORE_UP', 'spansWhere', 'nightSky', 'spanHours', 'longestSpan',
+  'scoreHours', 'summarize', 'scoreRating', 'SCORE_SHORT', 'weekOutlook', 'CORE_RA', 'CORE_DEC', 'CORE_UP', 'spansWhere', 'nightsKept', 'nightSkyAt', 'nightSky', 'spanHours', 'longestSpan',
   'durWords', 'nightWords', 'cloudWords', 'nightICS', 'calendarOf', 'PLACES_FREE', 'PLACES_PRO', 'kmApart', 'planPlaces', 'planKey', 'planFetch', 'planUse', 'keptScores',
   'skyWorth', 'bestOuting', 'WIDGET_DAYS', 'widgetData', 'icsEvents', 'monthNight', 'moonLowEvents', 'moonEventWords', 'nightWorth', 'bestRun', 'bestNights', 'nextNight', 'monthWords',
-  'NAV_STARS', 'PLANET_ORDER', 'TARGET_NEEDS', 'planTargets', 'targetAt', 'targetNight', 'comingNight', 'bestTargetNights', 'targetYear', 'targetNightWords', 'targetNever', 'COMPASS16', 'compass16', 'COMPASS_WORDS', 'compassWord', 'theName', 'targetThe', 'capFirst', 'whereWords']);
+  'NAV_STARS', 'PLANET_ORDER', 'TARGET_NEEDS', 'needOf', 'targetRuns', 'showerNext', 'showerCount', 'showerWords', 'nightSights', 'METEOR_SHOWERS', 'SPORADIC_HR', 'showerPeakMs', 'showerActivity', 'meteorRate', 'skyLimit', 'limitingMag', 'BORTLE', 'coreWhere', 'savedList', 'widgetScores', 'outingWords', 'planTargets', 'targetAt', 'targetNight', 'comingNight', 'bestTargetNights', 'targetYear', 'targetNightWords', 'targetNever', 'COMPASS16', 'compass16', 'COMPASS_WORDS', 'compassWord', 'theName', 'targetThe', 'capFirst', 'whereWords']);
 const H = 3600000, DAY = 24 * H;
 const BOSTON = { name: 'Boston, MA', lat: 42.36, lon: -71.06, tz: 'America/New_York' };
 const CANYON = { name: 'Grand Canyon, AZ', lat: 36.05, lon: -112.14, tz: 'America/Phoenix' };
@@ -109,7 +109,8 @@ test('where to go: a darker sky wins at the same score, the earlier of equals, n
   const row = (name, bortle, scores) => ({ place: { name }, bortle, nights: scores.map((score, i) => ({ i, sum: score == null ? null : { score } })) });
   const pick = (...rows) => { const b = m.bestOuting(rows); return b && [b.row.place.name, b.night.i]; };
   assert.deepStrictEqual(pick(row('City', 8, [80, 80]), row('Park', 2, [10, 78])), ['Park', 1]);
-  assert.deepStrictEqual(pick(row('Park', 2, [80, 81, 80])), ['Park', 0]);
+  assert.deepStrictEqual(pick(row('Park', 2, [80, 80, 79])), ['Park', 0]);
+  assert.deepStrictEqual(pick(row('Park', 2, [80, 81, 80])), ['Park', 1], 'the best is the best number shown');
   assert.deepStrictEqual(pick(row('City', 8, [90]), row('Park', 2, [41])), ['City', 0], 'cloud beats a dark sky');
   assert.strictEqual(pick(row('Park', 2, [39, null])), null);
   assert.strictEqual(pick(), null);
@@ -215,6 +216,99 @@ test('best nights: in date order, spread out for a planet, none under half an ho
   assert.deepStrictEqual(m.bestTargetNights([n(1, 9, 0.2)]), []);
 });
 
+test('a galaxy’s nights come in Moon-free runs, one round each new Moon', () => {
+  const now = Date.parse('2027-01-08T20:00:00Z'), core = { kind: 'core', name: 'x', ra: m.CORE_RA, dec: m.CORE_DEC };
+  const list = [];
+  let mid = m.localMidnight('Australia/Sydney', Date.parse('2027-05-20T06:00:00Z'));
+  for (let i = 0; i < 60; i++) { list.push(m.targetNight(core, -33.87, 151.2, mid)); mid = m.localMidnight('Australia/Sydney', mid + 36 * H); }
+  const runs = m.targetRuns(list);
+  assert.ok(runs.length >= 2 && runs.length <= 3, String(runs.length));
+  // New Moons: 4 June and 4 July 2027 (moonState's own phase is tested elsewhere).
+  for (const r of runs) {
+    assert.ok(r.from.mid <= r.best.mid && r.best.mid <= r.to.mid);
+    assert.ok(m.spanHours(r.best.clear) > 7, 'hours with the Moon down');
+    for (const [a, b] of r.best.clear) for (const t of [a + 60000, b - 60000]) if (r.best.lit > 0.04) assert.ok(m.moonAltSeen(new Date(t), -33.87, 151.2) < -0.5, 'the Moon is down then');
+  }
+  assert.ok(runs.some(r => Math.abs(r.best.mid - Date.parse('2027-06-04T19:40:00Z')) < 7 * DAY));
+  assert.deepStrictEqual(m.targetRuns(list.map(n => ({ ...n, clear: [] }))), []);
+});
+
+test('the critic’s March: a moonlit Milky Way morning is no best night', () => {
+  const core = { kind: 'core', name: 'x', ra: m.CORE_RA, dec: m.CORE_DEC }, list = [];
+  let mid = m.localMidnight(BOSTON.tz, Date.parse('2027-01-08T06:00:00Z'));
+  for (let i = 0; i < 60; i++) { list.push(m.targetNight(core, BOSTON.lat, BOSTON.lon, mid)); mid = m.localMidnight(BOSTON.tz, mid + 36 * H); }
+  for (const r of m.targetRuns(list)) assert.doesNotMatch(m.targetNightWords(r.best, 'core', String), /wash it out/);
+});
+
+test('Mercury shows in its good weeks', () => {
+  const y = m.targetYear({ name: 'Mercury', kind: 'planet' }, BOSTON.lat, BOSTON.lon, BOSTON.tz, Date.parse('2027-01-08T20:00:00Z'));
+  assert.strictEqual(m.targetNever({ name: 'Mercury', kind: 'planet' }, BOSTON.lat, y), null);
+  // Greatest elongation, 3 February 2027: an evening star.
+  assert.ok(y[1].hours > 0.2 || y[0].hours > 0.2, JSON.stringify(y.slice(0, 2)));
+});
+
+test('meteor showers: the right night, the Moon counted, and where few will show', () => {
+  const now = Date.parse('2026-12-22T17:00:00Z'), t = m.planTargets().filter(x => x.kind === 'shower');
+  assert.strictEqual(t.length, m.METEOR_SHOWERS.length);
+  const next = (name, p = BOSTON, at = now) => m.showerNext(t.find(x => x.name === name), p.lat, p.lon, p.tz, at);
+  const night = x => m.dateKey(x.n.mid - 6 * H, BOSTON.tz);
+  const per = next('Perseids');
+  assert.ok(['2027-08-12', '2027-08-13'].includes(night(per)), night(per));
+  assert.ok(per.hr > 40 && per.hr < 100, String(per.hr));
+  assert.match(m.showerWords(per, clock(BOSTON.tz)), /^Watch from \d\d:\d\d to 0[3-5]:\d\d; the most should come near 0[2-5]:\d\d\. They can cross any part of the sky, streaming away from the north-east\./);
+  // The Geminids just gone: the next are a year on; on their own night, tonight's.
+  assert.match(night(next('Geminids')), /^2027-12-1[34]$/);
+  assert.match(night(next('Geminids', BOSTON, Date.parse('2026-12-13T23:00:00Z'))), /^2026-12-1[34]$/);
+  // A bright Moon costs: 2027's Geminids are at a full Moon (13 December).
+  assert.ok(next('Geminids').hr < 0.75 * next('Geminids', BOSTON, Date.parse('2026-12-13T23:00:00Z')).hr);
+  const far = m.showerNext(t.find(x => x.name === 'Ursids'), -45, 170.5, 'Pacific/Auckland', now);
+  assert.strictEqual(far.hr, 0);
+  assert.match(m.showerWords(far, String), /too low/);
+  assert.deepStrictEqual([87, 12, 4.4, 0.3].map(m.showerCount), ['about 85 an hour', 'about 10 an hour', 'about 4 an hour', 'hardly any']);
+});
+
+test('what else is up on a night, in the order to look', () => {
+  const s = m.nightSights(BOSTON.lat, BOSTON.lon, m.localMidnight(BOSTON.tz, Date.parse('2027-02-11T06:00:00Z')), clock(BOSTON.tz));
+  assert.match(s, /^At their best: .*Jupiter at (23|00):\d\d/);
+  assert.match(m.nightSights(BOSTON.lat, BOSTON.lon, m.localMidnight(BOSTON.tz, Date.parse('2027-08-13T06:00:00Z')), clock(BOSTON.tz)), /The Perseids peak this night\.$/);
+});
+
+test('one answer for the week, with where to go and what it means under town lights', () => {
+  const row = (name, bortle, scores) => ({ place: { name }, bortle, nights: scores.map((score, i) => ({ i, mid: Date.parse('2027-01-09T05:00:00Z') + i * DAY, sum: score == null ? null : { score } })) });
+  const w = (...r) => m.outingWords(r, BOSTON.tz);
+  assert.strictEqual(w(row('Boston, MA', 9, [10, 90])), 'The best night this week is Saturday, 90 out of 100. Town lights will still hide all but the brighter stars.');
+  assert.strictEqual(w(row('Moab, UT', 3, [90, 10])), 'The best night this week is tonight, 90 out of 100.');
+  assert.strictEqual(w(row('Boston, MA', 9, [10, 90]), row('Mount Washington, NH', 2, [5, 88])), 'The best night out this week is Saturday, at Mount Washington: 88 out of 100 under a Bortle 2 sky. Boston scores 90 that night, but under Bortle 9.');
+  assert.strictEqual(w(row('Boston, MA', 9, [10, 20])), 'No clear, dark night here this week.');
+  assert.strictEqual(w(row('Boston, MA', 9, [null])), null);
+});
+
+test('saved places: junk in storage is left out, not a crash', () => {
+  for (const junk of ['{}', '5', 'null', 'nope', '"x"']) { mem.tw_saved = junk; assert.deepStrictEqual(m.savedList(), [], junk); }
+  mem.tw_saved = JSON.stringify([null, 3, { lat: '1', lon: 2 }, { lat: 95, lon: 0 }, { lat: 1.5, lon: 2 }, { ...BOSTON }]);
+  assert.deepStrictEqual(m.savedList().map(p => p.name), ['1.50°, 2.00°', 'Boston, MA']);
+  delete mem.tw_saved;
+});
+
+test('a widget’s scores: two days old at most, from within 25 km, and none means none', () => {
+  const now = Date.parse('2027-01-08T20:00:00Z'), by = { [m.planKey(BOSTON)]: forecast(now - 10 * H, 14, () => 5) };
+  const at = (t, p = BOSTON) => { mem.tw_plan = JSON.stringify({ t, by }); return m.widgetScores(p, now); };
+  assert.ok(Object.keys(at(now - H).scores).length > 5);
+  const old = at(now - 30 * H);
+  assert.ok(Object.keys(old.scores).length > 5 && old.scoredAt === now - 30 * H);
+  assert.deepStrictEqual(at(now - 49 * H), { scores: {}, scoredAt: 0 });
+  assert.ok(Object.keys(at(now - H, { ...BOSTON, lat: BOSTON.lat + 0.1 }).scores).length > 5, '11 km away');
+  assert.deepStrictEqual(at(now - H, CANYON), { scores: {}, scoredAt: 0 });
+  delete mem.tw_plan;
+  assert.deepStrictEqual(m.widgetScores(BOSTON, now), { scores: {}, scoredAt: 0 });
+});
+
+test('the rest of a month: the answer is for the nights left', () => {
+  const all = month(BOSTON, 2027, 1, -300), left = all.slice(25), run = m.bestRun(left, 'dark');
+  assert.ok(run.from >= 26, String(run.from));
+  assert.match(m.monthWords([], 'dark', String, String, null, true), /in the rest of this month/);
+});
+
 test('the year, and why some targets never show', () => {
   const orion = { name: 'Orion Nebula', kind: 'dso', ra: 83.82, dec: -5.39 }, now = Date.parse('2027-01-08T20:00:00Z');
   const y = m.targetYear(orion, BOSTON.lat, BOSTON.lon, BOSTON.tz, now);
@@ -307,5 +401,10 @@ test('the widgets’ two halves agree on names and keys', () => {
   for (const c of ['Next', 'Nights']) assert.ok(read('native/android/app/src/main/AndroidManifest.xml').includes(`.TwilyteWidgets$${c}"`), c);
   // Written by the page only in the apps, never for the stand-in place.
   const rt = declSource('RealtimeTwilight');
-  assert.match(rt, /const W = nativeWidget\(\);[\s\S]{0,120}if \(!W \|\| loc === PRESETS\[0\]\) return;/);
+  assert.ok(!/nativeWidget/.test(rt), 'not one tab’s work');
+  const feed = declSource('WidgetFeed');
+  assert.match(feed, /const loc = savedPlace\(\)/);
+  assert.match(feed, /\[h24, locked, tick\]/);
+  assert.match(declSource('TwilightApp'), /createElement\(WidgetFeed\)/);
+  for (const f of ['native/ios/App/TwilyteWidget/TwilyteWidget.swift', 'native/android/app/src/main/java/info/twilyte/app/TwilyteWidgets.java']) assert.ok(read(f).includes('twilyte://pro'), f + ' opens the Pro sheet when locked');
 });

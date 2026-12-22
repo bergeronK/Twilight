@@ -45,6 +45,12 @@ extension Snapshot {
     }
 }
 
+extension Moment {
+    /// A tap opens the app; on a locked widget, at the Pro sheet
+    /// (`WIDGET_PRO_URL` in index.html).
+    var link: URL? { kind == .locked ? URL(string: "twilyte://pro") : nil }
+}
+
 /// iOS 17 draws the background itself (and leaves it out in StandBy and on a
 /// tinted Home Screen); before it, the view does.
 struct Ground: ViewModifier {
@@ -68,7 +74,9 @@ struct ClearGround: ViewModifier {
 struct NextStageEntryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: SkyEntry
-    var body: some View {
+    var body: some View { look.widgetURL(entry.moment.link) }
+
+    @ViewBuilder private var look: some View {
         switch family {
         case .accessoryRectangular: LockRectangle(m: entry.moment).modifier(ClearGround())
         case .accessoryCircular: ZStack { AccessoryWidgetBackground(); LockCircle(m: entry.moment) }.modifier(ClearGround())
@@ -90,7 +98,7 @@ struct NextStageWidget: Widget {
 struct NightsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NightsAhead", provider: SkyProvider()) {
-            NightsView(m: $0.moment).modifier(Ground(sky: nil))
+            NightsView(m: $0.moment).modifier(Ground(sky: nil)).widgetURL($0.moment.link)
         }
         .configurationDisplayName("The nights ahead")
         .description("Seven nights scored for clear, dark skies, with the Moon in each.")

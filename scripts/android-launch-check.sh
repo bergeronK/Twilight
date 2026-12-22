@@ -63,6 +63,12 @@ adb install -r -t native/android/app/build/outputs/apk/androidTest/debug/app-deb
 adb shell am instrument -w -e class info.twilyte.app.WidgetShotsTest \
   "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee widgets.txt
 adb pull "/sdcard/Android/data/$PKG/files/widgets" android-widgets || true
+# Small copies in the log, for a session that can't fetch the artifact.
+if [ -d android-widgets ]; then
+  echo '::group::widget pictures (base64)'
+  python3 scripts/print-pictures.py android-widgets
+  echo '::endgroup::'
+fi
 grep -q '^OK (4 tests)' widgets.txt || { echo "the widgets' test failed"; exit 1; }
 
 adb logcat -d > android-logcat.txt

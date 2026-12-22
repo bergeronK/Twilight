@@ -150,18 +150,18 @@ test('a shower peaks on the night of its peak, and the nights around it say when
   };
   const words = (name, iso, place) => { const s = night(iso, place); return m.showerPeakWords(m.METEOR_SHOWERS.find(x => x[0] === name), s.start, s.end); };
   const MOAB = [38.57, -109.55];
-  // The Orionids peak on 21 October 2026 at about 09:30 UT, in Moab's
-  // night of the 20th.
+  // The Orionids peak on 21 October 2026 at 18:20 UT (PyEphem), by day in
+  // Moab: the nights of the 20th and the 21st are its peak nights.
   assert.strictEqual(words('Orionids', '2026-10-18T22:00Z', MOAB), 'peak in 2 nights');
   assert.strictEqual(words('Orionids', '2026-10-19T22:00Z', MOAB), 'peak tomorrow night');
   assert.strictEqual(words('Orionids', '2026-10-20T22:00Z', MOAB), 'peak tonight');
-  assert.strictEqual(words('Orionids', '2026-10-21T22:00Z', MOAB), 'peaked last night');
-  assert.strictEqual(words('Orionids', '2026-10-23T22:00Z', MOAB), 'peaked 3 nights ago');
-  // The Perseids peak by day in America (12 August 2026, about 17h UT), so
-  // both nights around it are peak nights there.
-  assert.strictEqual(words('Perseids', '2026-08-11T22:00Z', STOWE), 'peak tonight');
+  assert.strictEqual(words('Orionids', '2026-10-21T22:00Z', MOAB), 'peak tonight');
+  assert.strictEqual(words('Orionids', '2026-10-22T22:00Z', MOAB), 'peaked last night');
+  assert.strictEqual(words('Orionids', '2026-10-23T22:00Z', MOAB), 'peaked 2 nights ago');
+  // The Perseids peak at 02:00 UT on 13 August 2026: America's night of the 12th.
+  assert.strictEqual(words('Perseids', '2026-08-11T22:00Z', STOWE), 'peak tomorrow night');
   assert.strictEqual(words('Perseids', '2026-08-12T22:00Z', STOWE), 'peak tonight');
-  assert.strictEqual(words('Perseids', '2026-08-10T22:00Z', STOWE), 'peak tomorrow night');
+  assert.strictEqual(words('Perseids', '2026-08-10T22:00Z', STOWE), 'peak in 2 nights');
   assert.strictEqual(words('Perseids', '2026-08-14T22:00Z', STOWE), 'peaked 2 nights ago');
 });
 
@@ -169,15 +169,20 @@ test('the peak is when the Sun reaches the shower’s longitude, year by year', 
   const per = m.METEOR_SHOWERS.find(x => x[0] === 'Perseids');
   for (const y of [2025, 2026, 2027, 2028]) {
     const t = m.showerPeakMs(per, Date.UTC(y, 7, 10));
-    const lon = ((m.sunRaDec(new Date(t)).lon % 360) + 360) % 360;
+    // Of the equinox of 2000, as IMO gives them.
+    const lon = (((m.sunRaDec(new Date(t)).lon - 0.013969 * (t - Date.UTC(2000, 0, 1, 12)) / (365.25 * 86400000)) % 360) + 360) % 360;
     assert.ok(Math.abs(lon - 140) < 0.001, `${y}: ${lon}`);
     assert.ok(Math.abs(t - Date.UTC(y, 7, 12, 12)) < 36 * 3600000, `${y}: ${new Date(t).toISOString()}`);
   }
   // It moves about six hours a year with the calendar, back with a leap day.
   const at = y => m.showerPeakMs(per, Date.UTC(y, 7, 10));
-  assert.ok(Math.abs((at(2026) - at(2025) - 365 * 86400000) / 3600000 - 5.8) < 0.5);
+  assert.ok(Math.abs((at(2026) - at(2025) - 365 * 86400000) / 3600000 - 6.1) < 0.5);
   assert.ok(at(2028) - Date.UTC(2028, 7, 12) < at(2027) - Date.UTC(2027, 7, 12));
-  assert.ok(Math.abs(m.showerPeakMs(m.METEOR_SHOWERS.find(x => x[0] === 'Orionids'), Date.UTC(2026, 9, 1)) - Date.UTC(2026, 9, 21, 9, 26)) < 3600000);
+  // Against PyEphem's Sun in J2000 coordinates.
+  for (const [name, ref] of [['Orionids', '2026-10-21T18:20Z'], ['Perseids', '2026-08-13T02:00Z'], ['Geminids', '2025-12-14T07:36Z'], ['Geminids', '2026-12-14T13:41Z'], ['Quadrantids', '2027-01-04T03:26Z']]) {
+    const off = m.showerPeakMs(m.METEOR_SHOWERS.find(x => x[0] === name), Date.parse(ref)) - Date.parse(ref);
+    assert.ok(Math.abs(off) < 30 * 60000, `${name} ${ref}: ${off / 60000} min`);
+  }
 });
 
 // At 2 AM the list said "The Moon is in the SSE at 18:48" and named the

@@ -381,7 +381,9 @@ test('meteor showers: every shower the app knows, with its peak and Moon', () =>
   const by = n => list.find(x => x.name === n);
   assert.strictEqual(sky.moonCase(by('Quadrantids').moon), 'rises-small-hours');
   assert.strictEqual(sky.moonCase(by('Eta Aquariids').moon), 'new');
-  assert.strictEqual(sky.moonCase(by('Perseids').moon), 'sets-midnight');
+  // Bright in the evening, but down for the last dark hours in the north
+  // (from 01:57 in Boston: pro-planners.test.js).
+  assert.ok(by('Perseids').moon.illum > 0.8 && by('Perseids').moon.age < 12);
   assert.ok(by('Geminids').moon.illum > 0.95, 'Geminids under a full Moon');
   assert.ok(by('Lyrids').moon.illum > 0.9, 'Lyrids under a nearly full one');
   // The Moon's cases, at their edges (days since new Moon), and the short

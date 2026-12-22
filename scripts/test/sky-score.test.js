@@ -61,6 +61,17 @@ test('real nights: a clear sky under the full Moon is poor; at new Moon it is ex
   assert.strictEqual(m.scoreRating(s2.score), 'Excellent');
 });
 
+test('the best hours end in the dark, not two hours past the last of them', () => {
+  // Cloud all night, clearing for the last dark hour: it doesn't count as two.
+  const mid = Date.UTC(2026, 9, 11, 4), wx = clearForecast(mid - 12 * 3600000, 30);
+  wx.hourly.cloud_cover = wx.hourly.time.map(t => Date.parse(t + 'Z') >= mid + 5 * 3600000 ? 0 : 90);
+  const s = m.clearDarkScore(wx, BOS, 4, mid - 3 * 3600000);
+  assert.ok(s.score < 60, `one clear hour is not an Excellent night: ${s.score}`);
+  assert.strictEqual(s.endMs - s.bestMs, 2 * 3600000);
+  const last = s.hours[s.hours.length - 1].t;
+  assert.ok(s.endMs <= last + 3600000, 'ends within the last dark hour');
+});
+
 test('the week planner says what its numbers are', () => {
   const week = declSource('weekPlannerEl');
   assert.match(week, /"scores out of 100"/);
