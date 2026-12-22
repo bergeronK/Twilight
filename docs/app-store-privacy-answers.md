@@ -56,6 +56,9 @@ Declare these two data types:
 
 ### 1. Location
 - **Collected:** Yes
+- **Also covers** the coordinates of places the person saved, which the
+  planner sends to Open-Meteo with their own (2026-12-22). The widgets add
+  nothing: they read what the app wrote on the phone and connect to nothing.
 - **Type:** Precise Location *(declare Precise, not Coarse — the app
   requests location with `enableHighAccuracy: false`, which is a hint, not
   a guarantee; Apple wants the more conservative answer since iOS may still

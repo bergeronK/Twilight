@@ -10,8 +10,9 @@ Everyone who had the app before Pro went on sale keeps Pro for free.
 | | Now | When Pro is on sale |
 |---|---|---|
 | iPhone 1.0 | Free, everything unlocked, nothing sold | 1.1: Pro for sale; 1.0's people keep it |
+| Pro's code | **Built 2026-12-22**: gates, purchase sheet and the new parts, all inert | A key and Build 100 turn it on |
 | Android | Not released | Sells Pro from its first release |
-| Website | Week planner marked "PRO" and "free preview" | Unchanged until twilyte.info becomes the apps' website |
+| Website | Everything free, Pro parts marked "PRO" and "free preview" (owner, 2026-12-22) | Unchanged until twilyte.info becomes the apps' website |
 
 Already in the app and waiting for a key: RevenueCat's purchase and
 restore (`rcPurchasePro`, `rcRestorePro`), the check at every launch
@@ -46,10 +47,9 @@ free preview, and Android sells Pro from its first release.
   the whole-sky chart; Jupiter and Saturn; the space station.
 - Red light mode, offline use, and the clear-sky alerts (owner, 2026-10-05).
 
-**Pro in 1.1**, four things the app already has (1.1 adds the gates, not
-new features):
-1. **The week ahead**: the 7-night "Clear & Dark" planner. The only thing
-   `pro` gates today.
+**Pro, four things the app already had** (owner confirmed all four,
+2026-12-22):
+1. **The week ahead**: the "Clear & Dark" planner.
 2. **Sky View's time travel**: the Time slider, a day either way ("where
    will Jupiter rise tonight?"). Sky View itself stays free.
 3. **A month at once**: the Moon calendar for the month, and the month
@@ -59,19 +59,39 @@ new features):
    and the sextant window with its calendar. A small second audience, the
    one most likely to pay for a working tool.
 
-**Later, new work** (each would be built for Pro), roughly in order of
-what people would pay for: a Home Screen widget (tonight's verdict and the
-next twilight), a photographer's month (golden and blue hours, moonless
-nights and the Milky Way's core across a month), a 14-night planner, and
-saved places each with its own week.
+**And four new ones, built 2026-12-22** (owner's pick):
+5. **14 nights, and your places** (Console, `NightPlanner`): each night
+   opens to its dark hours, Moon and cloud in thirds; up to eight saved
+   places side by side, and the best night and place named, weighing the
+   score by the place's Bortle class (`skyWorth`, `bestOuting`).
+6. **Plan the month** (Ephemeris, `MonthPlanner`): the darkest nights, the
+   Milky Way's, and the Moon low at dusk or dawn, with a chart of every
+   night and the best ones to the calendar.
+7. **Plan a night** (Stars, `TargetPlanner`): one planet, star, deep-sky
+   object or the Milky Way: tonight's path, best nights in two months, the
+   year by month, and a jump into Sky View at its best time.
+8. **Widgets** (iPhone and Android): the next twilight, and the nights
+   ahead. See `native/README.md`.
 
-**How a locked part shows (1.1 code):** never hidden. Each keeps its
-heading with a "Pro" mark, one line saying what it does, and one Unlock
-button (the same purchase as Settings); today the week planner is simply
-left out without `pro`, so nobody would know it's there. **The store
+**How a locked part shows:** never hidden. Each keeps its heading with a
+"Pro" mark, one line saying what it does, and one Unlock button that opens
+the Pro sheet (`ProLock`, `ProSheet`: the price from the store, everything
+in it, Restore). `PRO_PARTS` is the one list of what Pro holds.
+
+**Who keeps Pro.** Besides the store's own answer (below), the
+first launch of a build that sells looks for anything an earlier build
+kept (`tw_first`, `freeBuildHere`), so an early supporter opening 1.1
+without a signal isn't locked out. It goes with the app when the app is deleted. **To try the
+purchase on a phone that ran an earlier build, delete Twilyte first and
+install 1.1 fresh.**
+
+**Shipping these parts before a key is set gives them away** to everyone who
+installs that build, by the early-supporter rule. That may be fine (a free
+1.0.x with planners is a good launch), but it is a choice: 1.0's people are
+promised Pro, and each free build adds to them. **The store
 listing marks what is Pro** (App Review guideline 2.3.2): in 1.1's
-description, "THE WEEK AHEAD", the time slider, the month's Moon and
-"FOR NAVIGATORS" each say "with Twilyte Pro".
+description each Pro part says "with Twilyte Pro"; the draft is
+`app-store-listing-1.1.md`.
 
 **Apple's App Store Small Business Program:** enrol before the first sale.
 Apple then keeps 15% instead of 30% (under $1M a year).
@@ -122,7 +142,9 @@ the Build field in Xcode). So:
    Open-Meteo (the contact on open-meteo.com) with how Twilyte uses it
    (from people's phones, about one forecast an hour while open, three
    points a request, plus place search and the alerts Worker's hourly
-   run) and take the plan they offer; its key would go in the request
+   run; with Pro, one more request every three hours for 16 days at up to
+   nine places, which Open-Meteo counts as more than one call) and take
+   the plan they offer; its key would go in the request
    from a Worker, not in the app, since anything shipped in the app can
    be read. The other way is to move the forecast behind our own Worker
    to a source that allows commercial use, which is a bigger change.
@@ -154,8 +176,13 @@ the Build field in Xcode). So:
    product as its **Lifetime** package (`rcPurchasePro` buys that one).
 4. **The app:** the public key (`appl_…`) into `RC_KEYS.ios` in
    `index.html` (public keys are safe to ship); Xcode **Version 1.1, Build
-   100**; run the tests, then `npm install && npm run sync`.
-5. **Try it on TestFlight** with a sandbox account: Settings shows Unlock,
+   100** on **both targets** (App and TwilyteWidgetExtension; the tests
+   hold them together); run the tests, then `npm install && npm run sync`.
+   **The widgets' App Group** (`group.info.twilyte.app`) registers itself
+   when Xcode signs both targets with your Team; if it doesn't, add it
+   under Signing & Capabilities of each.
+5. **Try it on TestFlight** with a sandbox account, on a phone Twilyte was
+   deleted from first: Settings shows Unlock,
    the purchase unlocks the planner, deleting and reinstalling then
    Restore brings it back.
 6. **Privacy, in the same release:** App Store Connect's App Privacy gains

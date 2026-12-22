@@ -79,7 +79,9 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
     from them toward the sunset and the sunrise, are sent to fetch the cloud
     forecast used for the "Clear & Dark" observing score and the sunset and
     sunrise colour, and to search for
-    places by name. Open-Meteo does not require an account or API key and is
+    places by name. If you have saved places, theirs are sent too, at most
+    every three hours while the Console is open, so the planner can compare
+    their nights with yours. Open-Meteo does not require an account or API key and is
     not used for any purpose beyond serving that request.</li>
   </ul>
   <p>To say when the International Space Station passes over, Twilyte also
@@ -137,6 +139,13 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
   as described above.</p>
   <ul>
     <li>Your saved and current location</li>
+    <li>What you last chose in the planners (a kind of night, a target), and
+    the two-week forecast they use, for up to 12 hours</li>
+    <li>In the iPhone and Android apps, two weeks of twilight times, Moon and
+    scores for your place, written where the Home Screen widgets can read
+    them. The widgets themselves connect to nothing.</li>
+    <li>In the apps, which kind of version was first opened, so that anyone who had
+    Twilyte before a purchase was offered keeps everything</li>
     <li>Display preferences (12/24-hour time, red-light night mode, sky-brightness setting)</li>
     <li>Your Aim Assist compass correction, if you've set one</li>
     <li>The space station's orbit, for up to a week, so passes can be shown offline</li>
@@ -214,7 +223,7 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
 
   <h2>In-app purchase (not offered yet)</h2>
   <p>The current iOS and Android apps sell nothing and never contact a
-  purchase service: the week planner is free for everyone. A later version
+  purchase service: everything in them is free for everyone. A later version
   may offer it as an optional one-time purchase, and this page will say so
   before that version ships.</p>
   <p>If it does, purchases will be processed entirely by Apple's App Store
@@ -239,7 +248,7 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
   <h2>Third-party services this app calls</h2>
   <table>
     <tr><th>Service</th><th>Purpose</th><th>Data sent</th></tr>
-    <tr><td>Open-Meteo</td><td>Weather forecast &amp; place search</td><td>Coordinates or search text</td></tr>
+    <tr><td>Open-Meteo</td><td>Weather forecast &amp; place search</td><td>Coordinates (yours and your saved places') or search text</td></tr>
     <tr><td>CelesTrak</td><td>The space station's orbit</td><td>Nothing about you; the same request for everyone</td></tr>
     <tr><td>NOAA Space Weather Prediction Center</td><td>Geomagnetic forecast, for the northern and southern lights</td><td>Nothing about you; the same request for everyone</td></tr>
     <tr><td>GeoNames</td><td>Place-name database backing search results</td><td>None directly — accessed via Open-Meteo</td></tr>
