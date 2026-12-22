@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-HdkwRQEGu762H7cxGoChqE3VVBdaeyvFKuAL3az9AQo=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-7QkTcnTtBBnHomClrv8T+QwVcUFloj2lrvbhPnoQ9Tc=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -10551,6 +10551,9 @@ function TargetPlanner({ loc, dso, h24, onFind }) {
   // on arrival rather than an empty form.
   const target = targets.find(t => t.id === (id || auto)) || targets[0];
   const pick = v => { setId(v); try { localStorage.setItem('tw_target', v); } catch (x) {} };
+  // A tap in the lists below changes the answer above them: bring it back.
+  const leadRef = useRef(null);
+  const show = () => { if (leadRef.current) leadRef.current.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   const [got, setGot] = useState(null);
   const [open, setOpen] = useState(null);
   const key = [target.id, place.lat, place.lon, day].join('|');
@@ -10625,7 +10628,7 @@ function TargetPlanner({ loc, dso, h24, onFind }) {
         groups.map(g => React.createElement('optgroup', { key: g, label: g }, targets.filter(t => t.group === g).map(t => React.createElement('option', { key: t.id, value: t.id }, t.name))))),
       places.length > 1 && React.createElement('select', { 'aria-label': 'Where from', value: at, onChange: e => setAt(+e.target.value), style: sel },
         places.map((q, i) => React.createElement('option', { key: i, value: i }, 'From ' + spotName(q))))),
-    React.createElement('div', { 'aria-live': 'polite' },
+    React.createElement('div', { 'aria-live': 'polite', ref: leadRef, style: { scrollMarginTop: 90 } },
       p(lead, { fontSize: 15, color: C.ink }),
       words && !never && !showers && shown !== tonight && p(onDay(shown, { weekday: 'long', day: 'numeric', month: 'long' }), { margin: '10px 0 2px', fontWeight: 600, color: C.ink }),
       words && !never && p(words)),
@@ -10636,7 +10639,7 @@ function TargetPlanner({ loc, dso, h24, onFind }) {
     ready && showers && React.createElement(React.Fragment, null,
       React.createElement('h3', { style: { ...ui, margin: '0 0 2px', fontSize: 13, fontWeight: 600, color: C.ink } }, 'The year’s showers from here'),
       got.showers.map((x, i) => React.createElement('button', {
-        key: x.t.id, type: 'button', onClick: () => pick(x.t.id), 'aria-pressed': x.t.id === target.id,
+        key: x.t.id, type: 'button', onClick: () => { pick(x.t.id); show(); }, 'aria-pressed': x.t.id === target.id,
         style: { ...ui, display: 'flex', flexWrap: 'wrap', gap: '2px 14px', alignItems: 'baseline', width: '100%', maxWidth: 760, minHeight: 44, padding: '11px 0', background: 'none', border: 'none', borderTop: i ? '1px solid rgba(255,255,255,.05)' : 'none', cursor: 'pointer', textAlign: 'left' }
       },
         React.createElement('span', { style: { width: 'calc(92px * var(--ts, 1))', flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: x.t.id === target.id ? 'var(--accent-hi)' : C.ink } }, onDay({ mid: x.n.mid, use: [] }, { weekday: 'short', day: 'numeric', month: 'short' })),
@@ -10647,11 +10650,11 @@ function TargetPlanner({ loc, dso, h24, onFind }) {
       clearest.length > 0 && p(`The clearest forecast: ${clearest.map(x => `${onDay(x.n, { weekday: 'long' })}${x.n.mid - got.list[0].mid > 6.5 * 86400000 ? ' week' : ''} (${x.q.score})`).join(', ')}.`, { margin: '4px 0 4px' }),
       !need.moon && !clearest.length && p('It changes little from one night to the next, so any clear one will do.', { margin: '4px 0 4px' }),
       best.map((n, i) => { const q = scores[dateKey(n.mid - 6 * 3600000, place.tz)], s = longestSpan(need.moon ? n.clear : n.use); return React.createElement('button', {
-        key: n.mid, type: 'button', onClick: () => setOpen(n.mid), 'aria-pressed': n === shown,
+        key: n.mid, type: 'button', onClick: () => { setOpen(n.mid); show(); }, 'aria-pressed': n === shown,
         style: { ...ui, display: 'flex', flexWrap: 'wrap', gap: '2px 14px', alignItems: 'baseline', width: '100%', maxWidth: 760, minHeight: 44, padding: '11px 0', background: 'none', border: 'none', borderTop: i ? '1px solid rgba(255,255,255,.05)' : 'none', cursor: 'pointer', textAlign: 'left' }
       },
         React.createElement('span', { style: { width: `calc(${need.moon ? 118 : 92}px * var(--ts, 1))`, flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: n === shown ? 'var(--accent-hi)' : C.ink } }, need.moon ? range(runs[i]) : onDay(n, { weekday: 'short', day: 'numeric', month: 'short' })),
-        React.createElement('span', { style: { flex: '1 1 160px', minWidth: 0, fontSize: 13, lineHeight: 1.45, color: C.inkDim, fontVariantNumeric: 'tabular-nums' } }, (need.moon ? `best ${onDay(n, { weekday: 'long', day: 'numeric' })}: ` : '') + `${fmt(s[0])} to ${fmt(s[1])}, up to ${Math.round(n.best.alt)}° high`,
+        React.createElement('span', { style: { flex: '1 1 160px', minWidth: 0, fontSize: 13, lineHeight: 1.45, color: C.inkDim, fontVariantNumeric: 'tabular-nums' } }, (need.moon ? `best on ${onDay(n, { day: 'numeric', month: 'short' })}: ` : '') + `${fmt(s[0])} to ${fmt(s[1])}, up to ${Math.round(n.best.alt)}° high`,
           q && React.createElement('span', { style: { color: q.score >= 60 ? 'var(--accent-hi)' : C.inkFaint } }, ` · forecast ${q.score}, ${SCORE_SHORT[q.factor] || q.factor}`))); })),
     ready && !never && !showers && React.createElement('div', { style: { marginTop: 18, maxWidth: 560 } },
       React.createElement('h3', { style: { ...ui, margin: '0 0 8px', fontSize: 13, fontWeight: 600, color: C.ink } }, 'Through the year'),
