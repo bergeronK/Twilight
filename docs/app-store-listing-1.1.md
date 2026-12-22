@@ -21,7 +21,7 @@ PLAN THE MONTH (with Twilyte Pro)
 The darkest nights, the nights the Milky Way’s bright centre is up, and the evenings when a full or thin Moon sits low in the twilight. Send any of them to your calendar, or export a whole month of twilight times.
 
 PLAN A NIGHT (with Twilyte Pro)
-Choose a planet, a star, a galaxy or the Milky Way. See when it’s highest tonight, its best nights in the next two months, and the months of the year it’s up.
+Choose a planet, a star, a galaxy, a meteor shower or the Milky Way. See when it’s highest tonight, its best nights in the next two months, and the months of the year it’s up.
 
 WIDGETS (with Twilyte Pro)
 The next twilight on your Home Screen and Lock Screen, over the colours of the sky at that moment, and the week’s nights with their Moons.

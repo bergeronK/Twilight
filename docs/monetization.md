@@ -68,7 +68,7 @@ free preview, and Android sells Pro from its first release.
    Milky Way's, and the Moon low at dusk or dawn, with a chart of every
    night and the best ones to the calendar.
 7. **Plan a night** (Stars, `TargetPlanner`): one planet, star, deep-sky
-   object or the Milky Way: tonight's path, best nights in two months, the
+   object, meteor shower or the Milky Way: tonight's path, best nights in two months, the
    year by month, and a jump into Sky View at its best time.
 8. **Widgets** (iPhone and Android): the next twilight, and the nights
    ahead. See `native/README.md`.

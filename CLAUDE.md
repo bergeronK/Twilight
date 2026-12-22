@@ -578,20 +578,31 @@ stargazer is the default, navigator material is kept whole but folded.
   - **Console, `NightPlanner`:** 14 nights (the second week folded), each
     opening to dark hours, Moon and cloud; up to eight saved places compared
     (`planPlaces`, one Open-Meteo request for all: `planFetch`, kept 3 h
-    fresh and 12-24 h stale in `tw_plan`), the best named by score weighed by
-    Bortle class (`skyWorth`, `bestOuting`).
+    fresh and 12-24 h stale in `tw_plan`; `planLoad` is the one that fetches
+    and keeps it), the best named by score weighed by Bortle class
+    (`skyWorth`, `bestOuting`) in one sentence at the top (`outingWords`). An
+    opened night says what is at its best (`nightSights`). `summarize`'s best
+    two hours end at dawn (`endMs`); the last hour no longer counts twice.
+    Saved places are read only through `savedList()`.
   - **Ephemeris, `MonthPlanner`:** dark skies, the Milky Way, or the Moon low
     in the twilight; best nights, the calendar, a chart of every night.
-  - **Stars, `TargetPlanner`:** one target's path tonight, its best nights
-    in two months, its year. `findLater` opens Sky View on it at its best.
+  - **Stars, `TargetPlanner`:** one target's path tonight, its nights in two
+    months, its year. `findLater` opens Sky View on it at its best. What the
+    Moon spoils is listed as Moon-free runs (`targetRuns`), planets as a few
+    nights a fortnight apart; meteor showers (`showerNext`) as the year's
+    list, counts for a dark place with the Moon in.
   - **Widgets.** `widgetData` writes two weeks (stages with sky colours,
     nights with scores) as JSON; the `TwilyteWidget` plugin keeps it (iOS App
     Group `group.info.twilyte.app`; Android SharedPreferences), and the
-    widgets only pick the part for now. iOS: target `TwilyteWidgetExtension`
+    widgets only pick the part for now. `WidgetFeed`, in `TwilightApp`,
+    writes it from whichever tab is open (from the Console alone, someone who
+    bought on Stars kept a locked widget). A locked widget opens
+    `twilyte://pro` (`WIDGET_PRO_URL`), which opens the Pro sheet. iOS: target `TwilyteWidgetExtension`
     (`native/ios/App/TwilyteWidget/`, iOS 16+; Version and Build must match
     the app's). Android: `TwilyteWidgets.java`. **Change the JSON's shape and
     change both, plus `scripts/test/fixtures/widget.json`.** CI draws every
-    state to pictures (artifacts of both native jobs).
+    state to pictures (artifacts of both native jobs, and in the log as
+    `PICTURE <name> <base64>` lines for a session that can't download them).
   - `pro-planners.test.js`, `monetization.test.js`.
 - **Console horizon view (redesign direction A)** — the Console's first
   screen: a painted panorama of this location's sky now, the verdict over
@@ -1176,7 +1187,9 @@ stargazer is the default, navigator material is kept whole but folded.
   - **A shower "peaks tonight" on its peak night only.** It was any night
     at 80% of the peak's rate, two days either side for the Orionids.
     `METEOR_SHOWERS` rows gained the Sun's longitude at the peak (IMO's
-    working list), and `showerPeakMs` finds when the Sun gets there (the
+    working list, **for the equinox of 2000**: until 2026-12-22 they were
+    compared with the Sun's longitude of date, and every peak came out nine
+    hours early), and `showerPeakMs` finds when the Sun gets there (the
     mean day drifts about six hours a year); `showerPeakWords(sh, start,
     end)`: a peak in tonight or within 12 hours of it is tonight's, so one
     by day makes both nights around it peak nights, and the others count
