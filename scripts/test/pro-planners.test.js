@@ -299,6 +299,8 @@ test('a widget’s scores: two days old at most, from within 25 km, and none mea
   assert.deepStrictEqual(at(now - 49 * H), { scores: {}, scoredAt: 0 });
   assert.ok(Object.keys(at(now - H, { ...BOSTON, lat: BOSTON.lat + 0.1 }).scores).length > 5, '11 km away');
   assert.deepStrictEqual(at(now - H, CANYON), { scores: {}, scoredAt: 0 });
+  by[m.planKey(BOSTON)] = forecast(now - 10 * H, 14, () => null);
+  assert.deepStrictEqual(at(now - H), { scores: {}, scoredAt: 0 }, 'no figures is no forecast, not seven dashes');
   delete mem.tw_plan;
   assert.deepStrictEqual(m.widgetScores(BOSTON, now), { scores: {}, scoredAt: 0 });
 });
@@ -307,6 +309,7 @@ test('the rest of a month: the answer is for the nights left', () => {
   const all = month(BOSTON, 2027, 1, -300), left = all.slice(25), run = m.bestRun(left, 'dark');
   assert.ok(run.from >= 26, String(run.from));
   assert.match(m.monthWords([], 'dark', String, String, null, true), /in the rest of this month/);
+  assert.match(declSource('MonthPlanner'), /monthWords\(ahead, kind/);
 });
 
 test('the year, and why some targets never show', () => {

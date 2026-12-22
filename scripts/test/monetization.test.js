@@ -158,6 +158,8 @@ test('a phone that had the free app is told from a new one, once, at the first l
   assert.strictEqual(freeBuildHere(s, true), false);
   s.o.tw_loc = '{}'; s.o.tw_welcomed = '1';
   assert.strictEqual(freeBuildHere(s, true), false, 'the second launch');
+  // Full storage: an earlier build's traces still count.
+  assert.strictEqual(freeBuildHere({ getItem: k => (k === 'tw_loc' ? 'x' : null), setItem() { throw new Error('full'); } }, true), true);
   assert.strictEqual(freeBuildHere({ getItem() { throw new Error('no storage'); } }, true), false);
   // Every trace is a key the free app really writes.
   const html = read('index.html');
@@ -182,4 +184,5 @@ test('the store’s errors in words: a cancelled purchase says nothing', () => {
   assert.strictEqual(purchaseWords({ code: '1', userCancelled: true }, 'the App Store'), '');
   assert.match(purchaseWords({ code: '20' }, 'the App Store'), /approv|pending|waiting/i);
   assert.ok(purchaseWords(new Error('x'), 'the App Store').length > 10);
+  for (const code of ['10', '35']) assert.match(purchaseWords({ code }, 'the App Store'), /^No connection\. Nothing was charged/, 'RevenueCat’s offline ' + code);
 });
