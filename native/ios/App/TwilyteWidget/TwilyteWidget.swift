@@ -28,20 +28,31 @@ struct SkyProvider: TimelineProvider {
 }
 
 extension Snapshot {
-    /// An evening for the widget gallery.
+    /// An evening for the widget gallery. Written out in typed steps: as one
+    /// expression the compiler gave up on it.
     static var sample: Snapshot {
-        let now = Date().timeIntervalSince1970 * 1000, h = 3_600_000.0
-        let scores = [92, 71, 44, 8, 35, 83, 66]
-        let words = ["Excellent", "Good", "Fair", "Poor", "Poor", "Excellent", "Good"]
-        let days = (0..<7).map { i -> String in
-            let f = DateFormatter(); f.setLocalizedDateFormatFromTemplate("EEE")
-            return f.string(from: Date().addingTimeInterval(Double(i) * 86400))
+        let hour: Double = 3_600_000
+        let now: Double = Date().timeIntervalSince1970 * 1000
+        let clock = DateFormatter()
+        clock.timeStyle = .short
+        clock.dateStyle = .none
+        let weekday = DateFormatter()
+        weekday.setLocalizedDateFormatFromTemplate("EEE")
+
+        let sunset: String = clock.string(from: Date().addingTimeInterval(7200))
+        let dusk = Stage(t: now - hour, at: now + 2 * hour, next: "Sunset", time: sunset, sky: ["#2b5590", "#8b6f9c", "#e8a868"])
+
+        let scores: [Int] = [92, 71, 44, 8, 35, 83, 66]
+        let words: [String] = ["Excellent", "Good", "Fair", "Poor", "Poor", "Excellent", "Good"]
+        var nights: [Night] = []
+        for i in 0..<7 {
+            let days = Double(i)
+            let start: Double = now + days * 24 * hour - 6 * hour
+            let name: String = weekday.string(from: Date().addingTimeInterval(days * 86400))
+            nights.append(Night(t: start, day: name, dark: "Dark until dawn", moon: "No Moon while dark", hours: 9,
+                                illum: days * 0.12, right: true, score: scores[i], word: words[i], why: "clear and dark"))
         }
-        let f = DateFormatter(); f.timeStyle = .short; f.dateStyle = .none
-        let at = Date().addingTimeInterval(2 * 3600)
-        return Snapshot(locked: false, place: "Grand Canyon", until: now + 48 * h, end: now + 200 * h,
-                        stages: [Stage(t: now - h, at: now + 2 * h, next: "Sunset", time: f.string(from: at), sky: ["#2b5590", "#8b6f9c", "#e8a868"])],
-                        nights: (0..<7).map { Night(t: now + Double($0) * 24 * h - 6 * h, day: days[$0], dark: "Dark until dawn", moon: "No Moon while dark", hours: 9, illum: Double($0) * 0.12, right: true, score: scores[$0], word: words[$0], why: "clear and dark") })
+        return Snapshot(locked: false, place: "Grand Canyon", until: now + 48 * hour, end: now + 200 * hour, stages: [dusk], nights: nights)
     }
 }
 
@@ -76,11 +87,16 @@ struct NextStageEntryView: View {
     let entry: SkyEntry
     var body: some View { look.widgetURL(entry.moment.link) }
 
+    private var line: String {
+        if let s = entry.moment.stage { return "\(s.next) \(s.time)" }
+        return entry.moment.message?.0 ?? "Twilyte"
+    }
+
     @ViewBuilder private var look: some View {
         switch family {
         case .accessoryRectangular: LockRectangle(m: entry.moment).modifier(ClearGround())
         case .accessoryCircular: ZStack { AccessoryWidgetBackground(); LockCircle(m: entry.moment) }.modifier(ClearGround())
-        case .accessoryInline: Text(entry.moment.stage.map { "\($0.next) \($0.time)" } ?? entry.moment.message?.0 ?? "Twilyte").modifier(ClearGround())
+        case .accessoryInline: Text(line).modifier(ClearGround())
         default: NextStageView(m: entry.moment, now: entry.date, wide: family == .systemMedium).modifier(Ground(sky: entry.moment.stage?.sky))
         }
     }

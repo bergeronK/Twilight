@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-7QkTcnTtBBnHomClrv8T+QwVcUFloj2lrvbhPnoQ9Tc=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-w+2C896G8jjfTT7CCYOnmCmd7Sr3e3UWyS/CCXzexCs=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -3518,6 +3518,7 @@ function drawHorizonGround(g, w, h, o, hy, X) {
     g.beginPath();
     g.moveTo(-b, h);
     for (let x = -b; x <= w + b; x += 3) g.lineTo(x, hy - top(x));
+    g.lineTo(w + b, hy - top(w + b)); // the last step can stop 2 px short: a notch of sky at the edge
     g.lineTo(w + b, h);
     g.closePath();
     g.fill();
@@ -4717,7 +4718,9 @@ function WidgetFeed() {
 }
 /* The best place and night of the first week. A clear night is worth more
    under a darker sky, so each score is weighed by the place's Bortle class:
-   whole at 1, about half at 9. Nothing under "Fair" is a pick. */
+   whole at 1, about half at 9. Nothing under "Fair" is a pick. The first row
+   is where you are: somewhere else has to be better by more than a forecast
+   can be trusted to tell (a twentieth) before it's worth the drive. */
 const skyWorth = (score, bortle) => score * (1 - 0.06 * ((bortle || 5) - 1));
 function bestOuting(rows, nights = 7) {
   const all = [];
@@ -4725,8 +4728,9 @@ function bestOuting(rows, nights = 7) {
     if (n.sum && n.sum.score >= 40) all.push({ v: skyWorth(n.sum.score, r.bortle), row: r, night: n });
   }));
   // The best; of equals, the earliest, whose forecast is surer.
-  const top = Math.max(...all.map(x => x.v));
-  return all.filter(x => x.v > top - 0.01).reduce((a, x) => (!a || x.night.i < a.night.i || (x.night.i === a.night.i && x.v > a.v) ? x : a), null);
+  const most = list => Math.max(...list.map(x => x.v)), home = all.filter(x => x.row === rows[0]);
+  const pool = home.length && most(home) >= most(all) * 0.95 ? home : all, top = most(pool);
+  return pool.filter(x => x.v > top - 0.01).reduce((a, x) => (!a || x.night.i < a.night.i || (x.night.i === a.night.i && x.v > a.v) ? x : a), null);
 }
 /* What a clear-and-dark score means, in words (2026-09-29: the owner found a
    bare "1" meant nothing to anyone). The score is out of 100 for the best
@@ -4990,7 +4994,7 @@ function outingWords(rows, tz) {
   if (!many) return `The best night this week is ${day}, ${best.night.sum.score} out of 100` + (here.bortle >= 7 ? `. Town lights will still hide all but the brighter stars.` : ".");
   const same = here.nights[best.night.i];
   return `The best night out this week is ${day}, ${best.row === here ? "right here" : "at " + spotName(best.row.place)}: ${best.night.sum.score} out of 100${under(best.row)}.` +
-    (best.row !== here && same && same.sum && same.sum.score != null ? ` ${spotName(here.place)} scores ${same.sum.score} that night${here.bortle ? `, but under Bortle ${here.bortle}` : ""}.` : "");
+    (best.row !== here && same && same.sum && same.sum.score != null ? ` ${spotName(here.place)} scores ${same.sum.score} that night${here.bortle > best.row.bortle ? `, ${same.sum.score < best.night.sum.score ? "and" : "but"} under a brighter sky, Bortle ${here.bortle}` : ""}.` : "");
 }
 /* The first week at each place, side by side, and the one to go to.
    `rows`: [{place, bortle, nights}], the Console's own place first. Hook-free. */

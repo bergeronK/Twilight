@@ -112,6 +112,8 @@ test('where to go: a darker sky wins at the same score, the earlier of equals, n
   assert.deepStrictEqual(pick(row('Park', 2, [80, 80, 79])), ['Park', 0]);
   assert.deepStrictEqual(pick(row('Park', 2, [80, 81, 80])), ['Park', 1], 'the best is the best number shown');
   assert.deepStrictEqual(pick(row('City', 8, [90]), row('Park', 2, [41])), ['City', 0], 'cloud beats a dark sky');
+  assert.deepStrictEqual(pick(row('Home', 2, [10, 0, 90]), row('Far', 2, [91, 50, 50])), ['Home', 2], 'no drive for a point');
+  assert.deepStrictEqual(pick(row('Home', 2, [10, 0, 80]), row('Far', 2, [91, 50, 50])), ['Far', 0]);
   assert.strictEqual(pick(row('Park', 2, [39, null])), null);
   assert.strictEqual(pick(), null);
 });
@@ -278,7 +280,9 @@ test('one answer for the week, with where to go and what it means under town lig
   const w = (...r) => m.outingWords(r, BOSTON.tz);
   assert.strictEqual(w(row('Boston, MA', 9, [10, 90])), 'The best night this week is Saturday, 90 out of 100. Town lights will still hide all but the brighter stars.');
   assert.strictEqual(w(row('Moab, UT', 3, [90, 10])), 'The best night this week is tonight, 90 out of 100.');
-  assert.strictEqual(w(row('Boston, MA', 9, [10, 90]), row('Mount Washington, NH', 2, [5, 88])), 'The best night out this week is Saturday, at Mount Washington: 88 out of 100 under a Bortle 2 sky. Boston scores 90 that night, but under Bortle 9.');
+  assert.strictEqual(w(row('Boston, MA', 9, [10, 90]), row('Mount Washington, NH', 2, [5, 88])), 'The best night out this week is Saturday, at Mount Washington: 88 out of 100 under a Bortle 2 sky. Boston scores 90 that night, but under a brighter sky, Bortle 9.');
+  assert.strictEqual(w(row('Boston, MA', 5, [30]), row('Moab, UT', 2, [80])), 'The best night out this week is tonight, at Moab: 80 out of 100 under a Bortle 2 sky. Boston scores 30 that night, and under a brighter sky, Bortle 5.');
+  assert.match(w(row('Moab, UT', 2, [30]), row('Zion, UT', 2, [80])), /Moab scores 30 that night\.$/, 'no word about the sky where it’s as dark');
   assert.strictEqual(w(row('Boston, MA', 9, [10, 20])), 'No clear, dark night here this week.');
   assert.strictEqual(w(row('Boston, MA', 9, [null])), null);
 });

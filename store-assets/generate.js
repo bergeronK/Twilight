@@ -75,7 +75,29 @@ function mkForecast() {
 // the real current hour) lines up with what the app's clock shows.
 const tonight = new Date(Math.floor(Date.now() / 86400000) * 86400000 + (22.25 - UTC_OFFSET_H) * 3600000);
 
-async function capture(browser, tab, outPath, after, device, at) {
+// Twilyte Pro's request (planFetch): 16 days for several places at once, a
+// list of replies in the places' order. Each place gets its own weather, so
+// the side-by-side view has something to compare; the last days have no
+// cloud, as Open-Meteo's own longest range often doesn't.
+function mkPlanForecast(url, at) {
+  const lats = url.searchParams.get('latitude').split(',').map(Number), lons = url.searchParams.get('longitude').split(',').map(Number);
+  const days = +url.searchParams.get('forecast_days') || 16, off = UTC_OFFSET_H * 3600;
+  const start = Math.floor((+at + off * 1000) / 86400000) * 86400000;
+  const SKIES = [[40, 66, 90, 34, 58, 46, 72, 70, 92, 40, 16, 22, 55, 35], [70, 44, 30, 60, 90, 38, 28, 18, 66, 80, 34, 12, 48, 60], [52, 82, 5, 26, 52, 76, 40, 60, 30, 14, 86, 44, 26, 70]];
+  const out = lats.map((lat, i) => {
+    const h = { time: [], cloud_cover: [], cloud_cover_low: [], cloud_cover_mid: [], cloud_cover_high: [], precipitation_probability: [] };
+    for (let k = 0; k < days * 24; k++) {
+      const day = Math.floor((k + 12) / 24), v = SKIES[i % SKIES.length][day % 14];
+      h.time.push(new Date(start + k * 3600000).toISOString().slice(0, 16));
+      h.cloud_cover.push(v); h.cloud_cover_low.push(v >> 1); h.cloud_cover_mid.push(v >> 2); h.cloud_cover_high.push(v >> 2);
+      h.precipitation_probability.push(v > 80 ? 60 : 5);
+    }
+    return { latitude: lat, longitude: lons[i], utc_offset_seconds: off, timezone: PLACE.tz, hourly: h };
+  });
+  return out.length > 1 ? out : out[0];
+}
+
+async function capture(browser, tab, outPath, after, device, at, pro) {
   const d = device || IPHONE;
   const ctx = await browser.newContext({ viewport: { width: d.w, height: d.h }, deviceScaleFactor: d.dsr, isMobile: d.mobile, timezoneId: PLACE.tz });
   // Location isn't granted: with a saved place the app's own try is quiet,
@@ -96,7 +118,9 @@ async function capture(browser, tab, outPath, after, device, at) {
     localStorage.setItem('tw_hint', '1'); // dismiss the onboarding banner for a cleaner shot
     localStorage.setItem('tw_welcomed', '1'); // and skip the first-run welcome
   }, PLACE);
-  await page.route('**/api.open-meteo.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mkForecast()) }));
+  if (pro) await page.addInitScript(saved => localStorage.setItem('tw_saved', JSON.stringify(saved)), pro.saved);
+  await page.route('**/api.open-meteo.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify(pro ? mkPlanForecast(new URL(r.request().url()), at) : mkForecast()) }));
   await page.clock.install({ time: at || tonight });
   // Do NOT swallow navigation failures. These images get committed, and a
   // silently-captured "This site can't be reached" page overwrites a good
@@ -289,7 +313,7 @@ const SHOTS = [
 // generate-android.js takes its shots through the same capture (place,
 // clock, forecast, as an app) and openSkyView, so only run the iOS set when
 // this file is the entry point rather than a require().
-module.exports = { capture, openSkyView, openSkyViewFind, frame };
+module.exports = { capture, openSkyView, openSkyViewFind, frame, SERVER, sets: { 'iphone-6.9': IPHONE, 'iphone-6.5': IPHONE_65, 'ipad-13': IPAD, 'ipad-12.9': IPAD_129 } };
 
 if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
