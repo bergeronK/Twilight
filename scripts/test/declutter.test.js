@@ -91,7 +91,7 @@ test('how dark the sky is sits right under tonight’s ribbon and facts, before 
   // The Console hands the hero the Bortle block as that prop, draws it
   // nowhere else, and no longer shows the 0-100 score at all.
   const app = declSource('RealtimeTwilight');
-  const call = app.slice(app.indexOf('React.createElement(HorizonHero, {'), app.indexOf('weekPlannerEl(wxWeek'));
+  const call = app.slice(app.indexOf('React.createElement(HorizonHero, {'), app.indexOf('React.createElement(NightPlanner'));
   const dark = call.slice(call.indexOf('darkness: '), call.indexOf('corner: factCorner'));
   assert.ok(dark.length > 0 && /React\.createElement\(SkyDarkness, \{ bortle, auto: bortleMode === 'auto', from: bortleFrom \}\)/.test(dark));
   assert.strictEqual((app.match(/React\.createElement\(SkyDarkness/g) || []).length, 1);

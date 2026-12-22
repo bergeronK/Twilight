@@ -24,6 +24,7 @@ on:
       - 'native/sync-web.js'
       - 'scripts/android-check.js'
       - 'scripts/android-launch-check.sh'
+      - 'scripts/test/fixtures/widget.json'
       - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
@@ -61,7 +62,7 @@ jobs:
 
       - name: Build the debug app
         working-directory: native/android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
 
       # What went into the app: the bundled web app, and no permission the
       # privacy policy doesn't name (no calendar access: the app adds events
@@ -109,4 +110,5 @@ jobs:
             android-launch.png
             android-after-back.png
             android-logcat.txt
+            android-widgets/
           if-no-files-found: ignore

@@ -111,7 +111,9 @@ test('longitudes wrap, and each place finds its own tile', async () => {
 
 test('the Console asks the satellite tiles first, the towns where they can’t say, and says which', () => {
   const rt = declSource('RealtimeTwilight');
-  assert.match(rt, /skyBortle\(loc\.lat, loc\.lon\)\s*\.then\(r => r \? \{ b: r\.bortle, from: 'satellite' \}\s*: loadBortleCities\(\)\.then\(data => \(\{ b: estimateBortle\(loc\.lat, loc\.lon, data\), from: 'towns' \}\)\)\)/);
+  assert.match(rt, /placeBortle\(loc\.lat, loc\.lon\)/);
+  const pb = declSource('placeBortle');
+  assert.match(pb, /skyBortle\(lat, lon\)\s*\.then\(r => r \? \{ b: r\.bortle, from: 'satellite' \}\s*: loadBortleCities\(\)\.then\(data => \(\{ b: estimateBortle\(lat, lon, data\), from: 'towns' \}\)\)\)/);
   assert.match(rt, /React\.createElement\(SkyDarkness, \{ bortle, auto: bortleMode === 'auto', from: bortleFrom \}\)/);
   const R = { createElement: (t, p, ...c) => ({ t, p, c: c.flat().filter(x => x != null && x !== false) }) };
   const x = extract(['BORTLE_WORD', 'skyWord', 'BORTLE_SEE']);

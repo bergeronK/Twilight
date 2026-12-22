@@ -97,7 +97,7 @@ test('no forecast: offline or failed, said once in each place', () => {
 });
 
 test('the week planner stays, and says why it has nothing, or how old its forecast is', () => {
-  const week = new Function('React', 'C', 'proShown', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
+  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
     R, C, () => null, s => s >= 78 ? 'Excellent' : 'Poor', { clear: 'clear' }, (l, o) => new Intl.DateTimeFormat(l, o));
   const loc = { tz: 'America/Denver' };
   const none = m.noWxWords('offline', 'week');
@@ -105,12 +105,12 @@ test('the week planner stays, and says why it has nothing, or how old its foreca
   assert.strictEqual(week([], loc, true, true, null, null), null);
   // Failed: the section, its heading, and why.
   const t = texts(week([], loc, true, true, null, none));
-  assert.deepStrictEqual(t, ['The week ahead', none]);
+  assert.deepStrictEqual(t, ['The nights ahead', none]);
   assert.strictEqual(week([], loc, true, false, null, none), null, 'Pro off: hidden as ever');
   // A saved forecast: its age, then the nights.
   const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, factor: 'clear' } }];
   const old = texts(week(nights, loc, true, true, 'forecast from 3 hours ago, for a place 12 km away', null));
-  assert.deepStrictEqual(old.slice(0, 3), ['The week ahead', 'scores out of 100', 'Forecast from 3 hours ago, for a place 12 km away.']);
+  assert.deepStrictEqual(old.slice(0, 3), ['The nights ahead', 'scores out of 100', 'Forecast from 3 hours ago, for a place 12 km away.']);
   assert.ok(old.includes('Tonight'));
   // A current one: no age line.
   assert.ok(!texts(week(nights, loc, true, true, null, null)).some(x => /Forecast from/.test(x)));
@@ -143,7 +143,7 @@ test('the Console: the nearest saved forecast offline, and “none” only once 
   assert.ok(!/wxCacheUse\(cached/.test(fail), 'not the exact key only');
   // Both places say it.
   assert.match(rt, /noWx: wxNone \? noWxWords\(wxNone, 'twilight'\) : null/);
-  assert.match(rt, /weekPlannerEl\(wxWeek, loc, h24, pro, wxNote, wxNone \? noWxWords\(wxNone, 'week'\) : null\)/);
+  assert.match(rt, /React\.createElement\(NightPlanner, \{\s*loc,[^}]*none: wxNone \? noWxWords\(wxNone, 'week'\) : null/);
 });
 
 test('a refusal and no fix are told apart, and say where to turn location on', () => {
@@ -290,7 +290,7 @@ test('a failed quiet try with a saved place says so under the painting, with Try
 // where the data is shown (checked 2026-11-04); the footer had named it only
 // for the place search.
 test('the week planner credits Open-Meteo when it shows a forecast, and the footer says what for', () => {
-  const week = new Function('React', 'C', 'proShown', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
+  const week = new Function('React', 'C', 'ProTag', 'scoreRating', 'SCORE_SHORT', 'dtf', `${declSource('weekPlannerEl')}; return weekPlannerEl;`)(
     R, C, () => null, s => s >= 78 ? 'Excellent' : 'Poor', { clear: 'clear' }, (l, o) => new Intl.DateTimeFormat(l, o));
   const loc = { tz: 'America/Denver' };
   const nights = [{ i: 0, mid: NOW + 6 * H, sum: { score: 80, bestMs: NOW, factor: 'clear' } }];

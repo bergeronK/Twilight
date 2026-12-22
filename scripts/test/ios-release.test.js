@@ -34,15 +34,14 @@ test('the week planner says Pro and preview on the website only', () => {
   } finally {
     global.window = saved;
   }
-  // Every badge and preview line goes through it.
-  const planner = declSource('weekPlannerEl');
-  assert.match(planner, /proShown\(\) && React\.createElement\("span", \{[^}]*\} \}, "PRO"\)/);
-  assert.match(planner, /proShown\(\) === 'preview' && React\.createElement\("span", \{[^}]*\} \}, "free preview"\)/);
-  const app = declSource('TwilightApp');
-  assert.match(app, /"Week planner ", proShown\(\) && React\.createElement\("span"/);
-  assert.match(app, /iapMode \? \([^)]*" One-time purchase\."\) : proShown\(\) === 'preview' \? " Free during preview\." : ""/);
-  assert.strictEqual((HTML.match(/"PRO"/g) || []).length, 2);
-  assert.strictEqual((HTML.match(/free preview|Free during preview/g) || []).length, 2);
+  // Every badge and preview line goes through it: one component draws them.
+  const tag = declSource('ProTag');
+  assert.match(tag, /const shown = proShown\(\);\s*if \(!shown\) return null;/);
+  assert.match(tag, /shown === 'preview' && React\.createElement\("span", \{[^\n]*"free preview"\)/);
+  assert.strictEqual((HTML.match(/, "PRO"\)/g) || []).length, 1);
+  assert.strictEqual((HTML.match(/"free preview"/g) || []).length, 1);
+  // The planners all wear it.
+  for (const f of ['weekPlannerEl', 'TwilightEphemeris', 'StarFinder', 'ProLock']) assert.match(declSource(f), /React\.createElement\(ProTag\)/, f);
 });
 
 test('the privacy policy and the Help page are linked from the app and bundled into it', () => {

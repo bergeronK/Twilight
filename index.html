@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-MxnZK+uTOR+9k4Ts8jDLNjYfwN1SJk4w9naBHPWqMGI=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-i8AflSclKWODWzj1qr2Dnr2hQ5f7non0QqiaSGNjtp8=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -4557,23 +4557,68 @@ function keptScores(lat, lon, tz, nowMs) {
   try {
     const c = JSON.parse(localStorage.getItem('tw_plan') || 'null'), at = { lat, lon, tz };
     if (typeof tz !== 'string' || !planUse(c, [at], nowMs) || !c.by[planKey(at)]) return out;
-    weekOutlook(c.by[planKey(at)], at, 0, nowMs, 14).forEach(n => { if (n.sum) out[dateKey(n.mid - 6 * 3600000, tz)] = n.sum; });
+    weekOutlook(c.by[planKey(at)], at, 0, nowMs, 14).forEach(n => { if (n.sum && n.sum.score != null) out[dateKey(n.mid - 6 * 3600000, tz)] = n.sum; });
   } catch (e) {}
   return out;
+}
+/* ---- Home Screen widgets (the apps only) ----
+   A widget can't run this page, so the page writes down the next two weeks,
+   words and colours included, and the widgets (TwilyteWidget.swift,
+   TwilyteWidgets.java) only pick the part for the hour. `stages`: from `t`,
+   the next stage is `next` at `at` (`time`), under the sky `sky` [top,
+   middle, horizon]. `nights`: each from `t`, the sunrise before it,
+   until the next. A score is good
+   for two days after its forecast (`until`); then the Moon and the dark
+   hours stand alone. */
+const WIDGET_DAYS = 14;
+function nativeWidget() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.TwilyteWidget || !c.getPlatform || !NATIVE_FILES.includes(c.getPlatform())) return null;
+  return c.Plugins.TwilyteWidget;
+}
+function widgetData({ loc, h24, locked, scores, scoredAt, nowMs }) {
+  const place = loc.name === 'Your location' ? 'Your sky' : spotName(loc);
+  if (locked) return { v: 1, locked: true, place, stages: [], nights: [] };
+  const time = t => dtf([], { timeZone: loc.tz, hour: 'numeric', minute: '2-digit', hourCycle: h24 ? 'h23' : 'h12' }).format(new Date(Math.round(t / 60000) * 60000));
+  const ev = scanCrossings(nowMs, nowMs + (WIDGET_DAYS + 1) * 86400000, loc.lat, loc.lon, sunAltitude, SUN_THR, 5).filter(e => e.t > nowMs);
+  const stages = [];
+  ev.forEach((e, i) => {
+    const from = i ? ev[i - 1].t : nowMs, c = skyColors(Math.max(-14, sunAltitude(new Date((from + e.t) / 2), loc.lat, loc.lon)));
+    stages.push({ t: Math.round(from), at: Math.round(e.t), next: twilightWord(e), time: time(e.t), sky: [c.s, c.m, c.h] });
+  });
+  const nights = [];
+  // From the night in progress, or the one to come.
+  let mid = localMidnight(loc.tz, nowMs), from = 0;
+  if (nowMs > mid + 12 * 3600000 || sunAltitude(new Date(nowMs), loc.lat, loc.lon) > -0.833) mid = localMidnight(loc.tz, mid + 36 * 3600000);
+  for (let i = 0; i < WIDGET_DAYS; i++) {
+    const n = nightSky(loc.lat, loc.lon, mid), eve = mid - 6 * 3600000, dark = longestSpan(n.dark), free = spanHours(n.moonless), lit = Math.round(n.illum * 100), sun = longestSpan(n.night);
+    const q = scores[dateKey(eve, loc.tz)];
+    nights.push({
+      t: Math.round(from), day: dtf([], { timeZone: loc.tz, weekday: 'short' }).format(new Date(eve)),
+      dark: dark ? `Dark ${time(dark[0])} to ${time(dark[1])}` : n.naut.length ? 'Never fully dark' : 'Twilight all night',
+      moon: !dark ? `Moon ${lit}% lit` : free >= spanHours(n.dark) - 0.1 ? 'No Moon while dark' : free < 0.1 ? `Moon up all night, ${lit}% lit` : `${durWords(Math.round(free * 4) / 4)} without the Moon`,
+      hours: Math.round(free * 10) / 10, illum: Math.round(n.illum * 100) / 100,
+      // Which limb is lit, as seen from here.
+      right: (moonElong(new Date(mid)) < 180) === (loc.lat >= 0),
+      ...(q ? { score: q.score, word: scoreRating(q.score), why: SCORE_SHORT[q.factor] || q.factor } : null)
+    });
+    from = sun ? sun[1] : n.t0 + 86400000;
+    mid = localMidnight(loc.tz, mid + 36 * 3600000);
+  }
+  return { v: 1, locked: false, place, until: (scoredAt || 0) + 48 * 3600000, end: stages.length ? stages[stages.length - 1].at : 0, stages, nights };
 }
 /* The best place and night of the first week. A clear night is worth more
    under a darker sky, so each score is weighed by the place's Bortle class:
    whole at 1, about half at 9. Nothing under "Fair" is a pick. */
 const skyWorth = (score, bortle) => score * (1 - 0.06 * ((bortle || 5) - 1));
 function bestOuting(rows, nights = 7) {
-  let best = null;
+  const all = [];
   rows.forEach(r => r.nights.slice(0, nights).forEach(n => {
-    if (!n.sum || n.sum.score < 40) return;
-    const v = skyWorth(n.sum.score, r.bortle);
-    // As good as equal: the earlier night, whose forecast is surer.
-    if (!best || v > best.v + 2 || (v > best.v - 2 && n.i < best.night.i)) best = { v, row: r, night: n };
+    if (n.sum && n.sum.score >= 40) all.push({ v: skyWorth(n.sum.score, r.bortle), row: r, night: n });
   }));
-  return best;
+  // Of those as good as the best, the earliest: its forecast is surer.
+  const top = Math.max(...all.map(x => x.v));
+  return all.filter(x => x.v > top - 2).reduce((a, x) => (!a || x.night.i < a.night.i || (x.night.i === a.night.i && x.v > a.v) ? x : a), null);
 }
 /* What a clear-and-dark score means, in words (2026-09-29: the owner found a
    bare "1" meant nothing to anyone). The score is out of 100 for the best
@@ -4872,6 +4917,7 @@ function NightPlanner({ loc, saved, now, h24, bortle, wx, stale, none, onPick, o
       const c = { t: Date.now(), by };
       setPlan(c);
       try { localStorage.setItem('tw_plan', JSON.stringify(c)); } catch (e) {}
+      window.dispatchEvent(new Event('tw:plan'));
     }, () => {});
     return () => { live = false; };
   }, [key, hour]);
@@ -5716,7 +5762,7 @@ const PRO_PARTS = [
   ['nav', 'For navigators', 'Sight reduction and the three-star fix, the sextant window, and Aim Assist.']
 ];
 function openPro(part) { window.dispatchEvent(new CustomEvent('tw:pro', { detail: part || '' })); }
-// "PRO" beside a heading: where the store sells it, and on the website,
+// The Pro badge beside a heading: where the store sells it, and on the website,
 // where it is a free preview; nothing in an app that sells nothing.
 function ProTag() {
   const shown = proShown();
@@ -6560,6 +6606,22 @@ function RealtimeTwilight({ redMode } = {}) {
   // (the old midnight-to-midnight scan had none from astronomical dusk on).
   const sunAhead = useMemo(() => scanCrossings(now - 60000, now + 48 * 3600000, loc.lat, loc.lon, sunAltitude, SUN_THR, 2), [minute, loc.lat, loc.lon]);
   const nextSunEv = sunAhead.find(e => e.t > now);
+  // The apps' widgets: written again each hour, and when what they show
+  // changes (the place, the clock, Pro, a new forecast).
+  const [planSeq, setPlanSeq] = useState(0);
+  useEffect(() => { const f = () => setPlanSeq(n => n + 1); window.addEventListener('tw:plan', f); return () => window.removeEventListener('tw:plan', f); }, []);
+  useEffect(() => {
+    const W = nativeWidget();
+    // Boston standing in for a place not yet known isn't theirs to show.
+    if (!W || loc === PRESETS[0]) return;
+    const id = setTimeout(() => {
+      let at = 0;
+      try { at = JSON.parse(localStorage.getItem('tw_plan') || '{}').t || 0; } catch (e) {}
+      const t = Date.now();
+      W.set({ json: JSON.stringify(widgetData({ loc, h24, locked, scores: locked ? {} : keptScores(loc.lat, loc.lon, loc.tz, t), scoredAt: at, nowMs: t })) }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [loc, h24, locked, planSeq, Math.floor(now / 3600000)]);
   // And it wakes as the next stage passes, so the countdown hands on to the
   // one after, the headline moves on and the day's times dim at once, not
   // at the next minute.
@@ -10271,7 +10333,8 @@ function targetNever(t, lat, year) {
   if (!year.some(m => m.hours >= 0.5)) {
     if (t.kind === 'planet') return `${t.name} is too near the Sun, or too low, all year from here.`;
     const top = 90 - Math.abs(lat - t.dec);
-    return top < TARGET_NEEDS[t.kind].up ? `From this latitude it never climbs higher than ${Math.max(0, Math.round(top))}°, too low to see well.` : 'It isn’t up in a dark enough sky from here this year.';
+    if (top <= 0) return 'It never rises from this latitude.';
+    return top < TARGET_NEEDS[t.kind].up ? `From this latitude it never climbs higher than ${Math.round(top)}°, too low to see well.` : 'It isn’t up in a dark enough sky from here this year.';
   }
   return null;
 }

@@ -20,6 +20,8 @@ on:
       - 'native/package-lock.json'
       - 'native/capacitor.config.json'
       - 'native/sync-web.js'
+      - 'scripts/widget-shots.swift'
+      - 'scripts/test/fixtures/widget.json'
   workflow_dispatch:
 
 defaults:
@@ -82,6 +84,20 @@ jobs:
           du -sh "$app"
           echo "APP=$app" >> "$GITHUB_ENV"
 
+      # The widgets: in the app, with the app's own version, and drawn from the
+      # page's own data so a person can see them (scripts/widget-shots.swift).
+      - name: Check and draw the widgets
+        run: |
+          ext="$APP/PlugIns/TwilyteWidgetExtension.appex"
+          test -f "$ext/PrivacyInfo.xcprivacy"
+          plutil -p "$ext/Info.plist" | grep -q com.apple.widgetkit-extension
+          for k in CFBundleVersion CFBundleShortVersionString; do
+            test "$(plutil -extract $k raw "$APP/Info.plist")" = "$(plutil -extract $k raw "$ext/Info.plist")"
+          done
+          w=native/ios/App/TwilyteWidget
+          swiftc -parse-as-library "$w/WidgetModel.swift" "$w/WidgetViews.swift" scripts/widget-shots.swift -o shots
+          ./shots scripts/test/fixtures/widget.json ios-widgets
+
       # Building is not launching: an app built with the current SDK and no
       # UIScene life cycle compiles cleanly and is then stopped at launch,
       # which is how the first run on the owner's iPhone ended. So start it
@@ -107,7 +123,9 @@ jobs:
         if: always()
         with:
           name: ios-simulator-launch
-          path: launch.png
+          path: |
+            launch.png
+            ios-widgets/
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

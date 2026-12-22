@@ -106,7 +106,8 @@ test('the iPhone app asks for twilyte.info\'s links, in every build', () => {
   const ent = read('native/ios/App/App/App.entitlements');
   assert.match(ent, /<key>com\.apple\.developer\.associated-domains<\/key>\s*<array>\s*<string>applinks:twilyte\.info<\/string>\s*<\/array>/);
   const pbx = read('native/ios/App/App.xcodeproj/project.pbxproj');
-  const appTarget = [...pbx.matchAll(/buildSettings = \{([^}]*PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);[^}]*)\}/g)];
+  const appTarget = [...pbx.matchAll(/buildSettings = \{([^}]*PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);[^}]*)\}/g)]
+    .filter(([, , id]) => !id.endsWith('.widget')); // the widgets' extension has its own
   assert.strictEqual(appTarget.length, 2, 'Debug and Release');
   for (const [, settings, id] of appTarget) {
     assert.strictEqual(id, links.BUNDLE_ID);

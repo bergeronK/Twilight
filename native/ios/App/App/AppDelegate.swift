@@ -3,6 +3,7 @@ import Capacitor
 import CoreMotion
 import EventKit
 import EventKitUI
+import WidgetKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -197,6 +198,31 @@ public class TwilyteSharePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+// MARK: - Home Screen widgets
+
+/// Hands the widgets (TwilyteWidget/) the two weeks of sky the page has
+/// written for them (`widgetData` in index.html), through the App Group they
+/// share, and has them redrawn when it changed. Nothing leaves the phone.
+///
+/// JS name `TwilyteWidget`: `set({ json })`.
+@objc(TwilyteWidgetPlugin)
+public class TwilyteWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "TwilyteWidgetPlugin"
+    public let jsName = "TwilyteWidget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func set(_ call: CAPPluginCall) {
+        guard let json = call.getString("json") else {
+            call.reject("No widget data")
+            return
+        }
+        if WidgetShared.store(json) { WidgetCenter.shared.reloadAllTimelines() }
+        call.resolve()
+    }
+}
+
 // MARK: - Calendar
 
 /// Calendar events for the "Add to calendar" buttons (the Console's sunset
@@ -387,5 +413,6 @@ class TwilyteBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TwilyteMotionPlugin())
         bridge?.registerPluginInstance(TwilyteSharePlugin())
         bridge?.registerPluginInstance(TwilyteCalendarPlugin())
+        bridge?.registerPluginInstance(TwilyteWidgetPlugin())
     }
 }

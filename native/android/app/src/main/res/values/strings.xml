@@ -4,4 +4,10 @@
     <string name="title_activity_main">Twilyte</string>
     <string name="package_name">info.twilyte.app</string>
     <string name="custom_url_scheme">info.twilyte.app</string>
+    <string name="widget_loading">Twilyte</string>
+    <string name="widget_tonight">Tonight</string>
+    <string name="widget_next_name">Next twilight</string>
+    <string name="widget_next_about">The next stage of twilight, and how tonight looks.</string>
+    <string name="widget_nights_name">The nights ahead</string>
+    <string name="widget_nights_about">Seven nights scored for clear, dark skies, with the Moon in each.</string>
 </resources>
