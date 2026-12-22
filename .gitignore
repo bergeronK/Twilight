@@ -20,3 +20,6 @@ __pycache__/
 # scripts/light-pollution/lp.py's working files: the satellite download and
 # its intermediate grids (gigabytes). Only lp/ (the tiles) is committed.
 data/
+
+# Wrangler's own cache: it names the Cloudflare account.
+.wrangler/
