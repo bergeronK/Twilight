@@ -41,6 +41,11 @@ adb forward tcp:9222 "localabstract:$sock"
 node scripts/android-check.js page
 node scripts/android-check.js welcome
 
+# The page hands the widgets their data, and the plugin keeps it.
+node scripts/android-check.js widget
+sleep 1
+adb shell run-as "$PKG" cat shared_prefs/twilyte_widget.xml | grep -q 'Grand Canyon' || { echo "the widget data wasn't kept"; exit 1; }
+
 # Back closes the welcome, and the app stays in front.
 adb shell input keyevent KEYCODE_BACK
 sleep 2
@@ -53,8 +58,22 @@ adb shell input keyevent KEYCODE_BACK
 sleep 2
 if resumed; then echo "back with nothing open didn't leave the app"; exit 1; fi
 
+# The widgets, drawn as a launcher draws them (WidgetShotsTest.java).
+adb install -r -t native/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class info.twilyte.app.WidgetShotsTest \
+  "$PKG.test/androidx.test.runner.AndroidJUnitRunner" | tee widgets.txt
+adb pull "/sdcard/Android/data/$PKG/files/widgets" android-widgets || true
+# Small copies in the log, for a session that can't fetch the artifact.
+if [ -d android-widgets ]; then
+  echo '::group::widget pictures (base64)'
+  python3 scripts/print-pictures.py android-widgets
+  echo '::endgroup::'
+fi
+grep -q '^OK (5 tests)' widgets.txt || { echo "the widgets' test failed"; exit 1; }
+
 adb logcat -d > android-logcat.txt
 grep -q 'Registering plugin instance: TwilyteShare' android-logcat.txt
 grep -q 'Registering plugin instance: TwilyteCalendar' android-logcat.txt
+grep -q 'Registering plugin instance: TwilyteWidget' android-logcat.txt
 if grep -E 'FATAL EXCEPTION|AndroidRuntime: Process: info\.twilyte' android-logcat.txt; then exit 1; fi
 echo "android launch check passed"

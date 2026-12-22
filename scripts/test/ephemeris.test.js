@@ -106,7 +106,7 @@ test('with no zone (coordinates typed by hand) the export uses the manual offset
 // matters is that a searched place brings its own zone rather than leaving
 // the old offset in force.
 test('geocodePlaces: maps Open-Meteo results, keeps each place\'s zone, throws on a failed request', async () => {
-  const g = extract(['knownTz', 'geocodePlaces']).geocodePlaces;
+  const g = extract(['knownTz', 'nativePlaces', 'geocodePlaces']).geocodePlaces;
   let asked = null;
   const ok = body => async url => { asked = url; return { ok: true, json: async () => body }; };
   const list = await g('Reykjavík', ok({ results: [

@@ -111,13 +111,18 @@ function scoreHours(wx, loc, startMs, endMs) {
     if (alt > -6) continue; // daylight / civil twilight: not observing time
     const m = moonState(d, loc.lat, loc.lon);
     const moonPen = m.alt > 0 ? m.illum * Math.min(1, m.alt / 40) * 2.2 : 0;
-    const c = cloud[i] == null ? 0 : cloud[i];
+    // No figure is no forecast (the far end of the 16 days), not a clear sky.
+    if (cloud[i] == null) continue;
+    const c = cloud[i];
     const hi = high[i] == null ? 0 : high[i];
     const pp = precip[i] == null ? 0 : precip[i];
     const precipFactor = pp >= 60 ? 0.15 : pp >= 30 ? 0.6 : 1;
     const clarity = (1 - c / 100) * (1 - 0.4 * hi / 100) * precipFactor;
     const moonFactor = Math.max(0, Math.min(1, 1 - moonPen / 2.2));
-    out.push({ t, astro: alt <= -12, score: 100 * clarity * moonFactor, cloud: c, precip: pp, moonPen });
+    // It ends early if the Sun gets too high before the next one.
+    const dark = alt <= -12 ? -12 : -6, next = sunAltitude(new Date(t + 3600000), loc.lat, loc.lon);
+    const end = next <= dark ? t + 3600000 : t + 3600000 * (dark - alt) / (next - alt);
+    out.push({ t, end, astro: alt <= -12, score: 100 * clarity * moonFactor, cloud: c, precip: pp, moonPen });
   }
   return out;
 }
@@ -125,11 +130,15 @@ function summarize(hours) {
   if (!hours.length) return null;
   const astroHours = hours.filter(h => h.astro);
   const pool = astroHours.length ? astroHours : hours; // prefer true astronomical darkness
-  let best = pool[0], bestVal = pool[0].score;
-  for (let i = 0; i < pool.length; i++) {
-    const a = pool[i].score, b = i + 1 < pool.length ? pool[i + 1].score : a;
-    const v = (a + b) / 2; // best contiguous ~2h block
-    if (v > bestVal) { bestVal = v; best = pool[i]; }
+  // The best two hours together, or the first alone where it beats them (the
+  // Moon not up yet). The last before dawn used to count alone too, as if
+  // the next were as good, and "05–07" ran into daylight.
+  let best = pool[0], bestVal = pool[0].score, long = 1, endMs = pool[0].end;
+  for (let i = 0; i + 1 < pool.length; i++) {
+    if (pool[i + 1].t - pool[i].t > 5400000) continue;
+    // A second hour that dawn cuts short counts for as much as is left of it.
+    const v = (pool[i].score + pool[i + 1].score * (pool[i + 1].end - pool[i + 1].t) / 3600000) / 2;
+    if (v > bestVal || (v === bestVal && long === 1)) { bestVal = v; best = pool[i]; long = 2; endMs = pool[i + 1].end; }
   }
   const score = Math.round(bestVal);
   let factor;
@@ -140,7 +149,7 @@ function summarize(hours) {
     const cloudDef = best.cloud / 100, moonDef = best.moonPen / 2.2;
     factor = cloudDef >= moonDef ? (best.cloud >= 60 ? "cloudy" : "some cloud") : "moonlit";
   }
-  return { score, factor, bestMs: best.t, astro: astroHours.length > 0, hours: pool };
+  return { score, factor, bestMs: best.t, endMs, astro: astroHours.length > 0, hours: pool };
 }
 function clearDarkScore(wx, loc, bortle, nowMs) {
   if (!wx || !wx.hourly || !wx.hourly.time || !wx.hourly.time.length) return null;

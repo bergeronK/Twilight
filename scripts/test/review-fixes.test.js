@@ -23,14 +23,14 @@ const m = extract(['D2R', 'R2D', 'sin', 'cos', 'asin', 'acos', 'atan2', 'rev', '
   'HIGHLIGHT_DSO', 'tonightHighlights', 'auroraTonight', 'auroraWords', 'MOON_FEATURES', 'moonLibration', 'moonSunAlt', 'terminatorFeatures',
   'tonightGlance', 'twilightDayEvents', 'twilightDay', 'TWILIGHT_WORDS', 'twilightWord', 'dtf', 'tzOffset', 'localMidnight', 'sextantWindows',
   'RAD', 'rad', 'deg', 'solarParams', 'eventUTC', 'sunEvent', 'ALT', 'computeDay', 'photoWindows', 'localComputeDay', 'photoWindowsFor',
-  'daysInMonth', 'zoneOffsets', 'moonMonth', 'solveFix', 'knownTz', 'geocodePlaces']);
+  'daysInMonth', 'zoneOffsets', 'moonMonth', 'solveFix', 'knownTz', 'nativePlaces', 'geocodePlaces']);
 
 test('the automatic Bortle class stays automatic after the first launch', () => {
   // The estimate stores its class; a stored class with no stored mode was
   // read as one chosen by hand, so every later place kept the first one's.
-  const store = mem => new Function('localStorage', 'rcPlugin', declSource('prefStore') + '\nreturn prefStore;')({
+  const store = mem => new Function('localStorage', 'rcPlugin', 'rcHeld', declSource('prefStore') + '\nreturn prefStore;')({
     getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }
-  }, () => null);
+  }, () => null, false);
   const mem = {};
   const first = store(mem);
   assert.strictEqual(first.getBortleMode(), 'auto');

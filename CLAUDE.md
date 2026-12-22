@@ -23,10 +23,11 @@ fresh session (or a Cowork session) never has to re-derive project state.
 
 - **Live: v170** on twilyte.info (`main` at the merge of #164). No open PRs.
   Tests: all pass but one known `todo` (the iOS heading at beta 135).
-- **iOS 1.0: build 3 approved by App Review (owner, 2026-11-16)**,
+- **iOS 1.0 is live on the App Store (owner, 2026-12-22).** Build 3,
+  approved by App Review 2026-11-16,
   manual release, App Store Connect app ID 6819388363. Ask whether
-  Release This Version has been clicked and the EU trader-status question
-  answered. The Xcode project is at Build 3, so the next upload is 4 (and
+  the 27 EU countries are unticked (owner, 2026-12-22: the EU is left
+  out, so no trader status). The Xcode project is at Build 3, so the next upload is 4 (and
   under 100 while the app sells nothing; see `monetization.test.js`).
 - **The store listing for launch (2026-11-16)**: the store name is now
   **"Twilyte: Twilight & Night Sky"** (owner: twilight is morning and
@@ -43,7 +44,8 @@ fresh session (or a Cowork session) never has to re-derive project state.
   2026-11-16): don't raise it before then.
 - **Waiting on the owner** (ask about these; don't re-ask the decisions
   listed under "Owner decisions made"):
-  1. Release This Version; the EU trader-status question.
+  1. Untick the EU in Pricing and Availability; turn WeatherKit on for the
+     App ID (`native/README.md`) before the first build with it.
   2. **The Open-Meteo email: drafted 2026-11-06, not sent** (owner,
      2026-11-16). It asks about commercial use, and must be settled before
      Pro goes on sale. Their answer decides between their paid API and
@@ -51,9 +53,12 @@ fresh session (or a Cowork session) never has to re-derive project state.
      API has only total cloud, so on Android and the web the sunset and
      sunrise colour (`skyGlow`, which needs low, middle and high cloud)
      would be lost; its key would live in a Worker.
-  3. Pro: still open (2026-11-16). The price ($4.99 proposed), the
-     free/Pro split, and how Android treats early supporters (it can't
-     tell them apart).
+  3. Pro: **$4.99, one time (owner, 2026-12-05).** The free/Pro list
+     was drawn up the same day at the owner's ask (`docs/monetization.md`,
+     "What's free and what's Pro": the week planner, Sky View's time
+     travel, the month's Moon calendar and export, the navigator's
+     tools); it holds once merged. Still open: how Android treats early
+     supporters (it can't tell them apart).
   4. Play (after iOS is live): a Console account, the upload key, a signed
      bundle, the closed test (12 testers for 14 days), a look on a real
      phone.
@@ -62,8 +67,23 @@ fresh session (or a Cowork session) never has to re-derive project state.
      the countdown after the background.
   6. Deploy the alerts Worker (not yet); the old 1-year visitor hashes;
      the DNS move to Cloudflare (keep Microsoft's mail records).
-- **Nothing in engineering is waiting.** Possible next work, only when
-  asked: Pro's 1.1 code once the decisions are made; a forecast Worker
+- **Twilyte Pro is built and off (2026-12-22, PR #186).** Everything that
+  sells is in the code behind the empty `RC_KEYS`: see "Twilyte Pro" under
+  Architecture. Left for the owner: the key, the store product, Build 100,
+  a sandbox purchase and the widgets on a real phone. `PRO.live` in
+  `scripts/generate-site-pages.js` turns on the site's Pro words that day.
+- **How Pro is to be sold: `docs/pro-marketing-plan.md`** (2026-12-22), its
+  texts in `docs/pro-launch-copy.md` (limits held by
+  `pro-launch-copy.test.js`), its pictures in `store-assets/ios-pro/`
+  (`generate-pro.js`). **Owner's terms: no budget, launch when it's ready,
+  no audience, little time, nothing under their own name.** It proposes a
+  free 1.0.1 (Build 4) in January, Pro on 30 March 2027. **Asked and
+  answered (owner, 2026-12-22):** WeatherKit on the iPhone instead of a monthly forecast bill (10 nights,
+  not 14): **yes, built the same day**; tonight and tomorrow open before the
+  lock: **yes, built**; their name: **out** of the copyright line and Help
+  (keep it out of anything new); the EU: **left out**. Still open: the
+  ratings prompt (not built).
+- Possible next work, only when asked: a forecast Worker
   once Open-Meteo answers; **the 2025 light-pollution data, for 1.1**
   (owner, 2026-11-21). NASA published VNP46A4 2025 (Collection 2, `5200`)
   in March 2026; `lp/` is still 2024. The `EARTHDATA_TOKEN` secret expires
@@ -551,9 +571,73 @@ stargazer is the default, navigator material is kept whole but folded.
   purchase buys the offering's Lifetime package; `prefStore`'s `pro` starts
   off where the store sells it (`!rcPlugin()`, so `RC_KEYS` sits above
   `prefStore`), on in 1.0 and on the website.
+- **The iPhone app's forecast and place search are Apple's (2026-12-22).**
+  `fetchForecasts(places, openMeteo)` is the one way to a forecast (the
+  Console's and `planFetch`): the `TwilyteWeather` plugin (WeatherKit,
+  `App/AppleServices.swift`) where `nativeWeather()` finds it, else
+  Open-Meteo. `appleHours` turns its hours into Open-Meteo's shape (UTC,
+  percent), so only the credit (`forecastCredit`, with Apple's mark, a system
+  font character) knows which it was. Never fall back to Open-Meteo in the
+  iPhone app: its free service isn't for an app that sells. Ten days, so 9
+  or 10 nights; a night the forecast leaves within 4 hours of midnight isn't
+  scored. Cloud by height, so the sunset's colour, is iOS 18+; the app now
+  needs iOS 16. `geocodePlaces` asks `TwilytePlaces` (MapKit,
+  `App/PlaceSearch.swift`), which CI tries on real towns
+  (`scripts/place-search-check.swift`). **WeatherKit has never run**: it
+  answers only a signed app whose App ID has it (`native/README.md`, an
+  owner's step). Before Pro is bought, `NightPlanner` shows `NIGHTS_FREE`
+  (2) whole, then the lock. `apple-services.test.js`.
 - **`scripts/verify-build.js`**: CI build guard — asserts exactly 5 inline
   scripts, syntax-checks them, and asserts the CSP hashes match. Runs in
   `.github/workflows/build-guard.yml` on every push/PR.
+- **Twilyte Pro (2026-12-22, PR #186; inert until `RC_KEYS` has a key).**
+  Owner: all four existing parts locked as `docs/monetization.md` lists them,
+  four new ones, the website free with "PRO" and "free preview".
+  - **Gates.** `PRO_PARTS` is the one list (nights, month, target, widgets,
+    time, moon, nav). `useLocked()` / `proLocked()`: locked only where the
+    store sells it and this phone hasn't got it. A locked part is never
+    hidden: `ProLock({part, heading})` keeps its heading and says what it
+    does, and opens `ProSheet` (price from the store, all of it listed,
+    Restore; `usePurchase`, `purchaseWords`). `rcHeld` gives Pro to a phone
+    with traces of an earlier build (`tw_first`), beside `earlySupporter`.
+  - **One night, one function:** `nightSky(lat, lon, mid)` (10-minute
+    samples, noon to noon) gives the dark, moonless and Milky Way spans that
+    every planner and the widgets read. Held to PyEphem by
+    `pro-plan-reference.json` (`scripts/pro-plan-reference.py`): within 1.5
+    minutes, the Milky Way's within 5.
+  - **Console, `NightPlanner`:** 14 nights, ten in the iPhone app (after the first week, folded), each
+    opening to dark hours, Moon and cloud; up to eight saved places compared
+    (`planPlaces`, one Open-Meteo request for all: `planFetch`, kept 3 h
+    fresh and 12-24 h stale in `tw_plan`; `planLoad` is the one that fetches
+    and keeps it), the best named by score weighed by Bortle class
+    (`skyWorth`, `bestOuting`) in one sentence at the top (`outingWords`). An
+    opened night says what is at its best (`nightSights`). `summarize`'s best
+    two hours end at dawn (`endMs`); the last hour no longer counts twice.
+    Saved places are read only through `savedList()`.
+  - **Ephemeris, `MonthPlanner`:** dark skies, the Milky Way, or the Moon low
+    in the twilight; best nights, the calendar, a chart of every night.
+  - **Stars, `TargetPlanner`:** one target's path tonight, its nights in two
+    months, its year. `findLater` opens Sky View on it at its best. What the
+    Moon spoils is listed as Moon-free runs (`targetRuns`), planets as a few
+    nights a fortnight apart; meteor showers (`showerNext`) as the year's
+    list, counts for a dark place with the Moon in.
+  - **Widgets.** `widgetData` writes two weeks (stages with sky colours,
+    nights with scores) as JSON; the `TwilyteWidget` plugin keeps it (iOS App
+    Group `group.info.twilyte.app`; Android SharedPreferences), and the
+    widgets only pick the part for now. `WidgetFeed`, in `TwilightApp`,
+    writes it from whichever tab is open (from the Console alone, someone who
+    bought on Stars kept a locked widget). A locked widget opens
+    `twilyte://pro` (`WIDGET_PRO_URL`), which opens the Pro sheet. iOS: target `TwilyteWidgetExtension`
+    (`native/ios/App/TwilyteWidget/`, iOS 16+; Version and Build must match
+    the app's). Android: `TwilyteWidgets.java`. **Change the JSON's shape and
+    change both, plus `scripts/test/fixtures/widget.json`.** CI draws every
+    state to pictures (artifacts of both native jobs, and in the log as
+    `PICTURE <name> <base64>` lines for a session that can't download them).
+  - **`?see=nights`** (or `month`, `target`) opens the right tab at that
+    planner, locked or not, in the app and on the web (`seePart`, `goSee`;
+    the headings' ids are `see-` and the part): for App Store events and
+    links. Not `twilyte://`, which iOS opens only from our own widget.
+  - `pro-planners.test.js`, `monetization.test.js`, `app-links.test.js`.
 - **Console horizon view (redesign direction A)** — the Console's first
   screen: a painted panorama of this location's sky now, the verdict over
   it, tonight as one ribbon, three facts. **The default since 2026-09-23**
@@ -1137,7 +1221,9 @@ stargazer is the default, navigator material is kept whole but folded.
   - **A shower "peaks tonight" on its peak night only.** It was any night
     at 80% of the peak's rate, two days either side for the Orionids.
     `METEOR_SHOWERS` rows gained the Sun's longitude at the peak (IMO's
-    working list), and `showerPeakMs` finds when the Sun gets there (the
+    working list, **for the equinox of 2000**: until 2026-12-22 they were
+    compared with the Sun's longitude of date, and every peak came out nine
+    hours early), and `showerPeakMs` finds when the Sun gets there (the
     mean day drifts about six hours a year); `showerPeakWords(sh, start,
     end)`: a peak in tonight or within 12 hours of it is tonight's, so one
     by day makes both nights around it peak nights, and the others count
@@ -2174,6 +2260,11 @@ things a syntax check cannot see:
   15 while tilting); `mwReusable`'s rules and `mwShift` against the exact
   projection; the four memoised sections and their stable props. All 24
   mutations of it were seen to fail.
+- **`pro-planners.test.js`** — Pro's planners against PyEphem and dated
+  events (Jupiter's 2027 opposition, January 2027's Moons), the places'
+  request and keeping, the best outing, calendar events read back, the
+  widgets' data and that both native halves read its keys. 19 mutations
+  seen to fail.
 - **`android-app.test.js`** — the Android app's two plugins against the
   page's side (names, methods, every key sent read, registered before the
   bridge, the FileProvider, no calendar permission, `ACTION_INSERT` in
@@ -2488,9 +2579,9 @@ golden hour and Sky View second, Find guiding to Orion
 - **iOS 1.0 is free with everything unlocked**, Pro via RevenueCat in 1.1;
   primary App Store category **Reference** (2026-10-02).
 - **Free app plus one purchase, Twilyte Pro; no ads, no subscription;
-  alerts stay free; 1.0's people keep Pro** (2026-10-05). Which features
-  join the week planner in Pro, and the price ($4.99 proposed), are still
-  the owner's to confirm (`docs/monetization.md`). **Before Pro goes on
+  alerts stay free; 1.0's people keep Pro** (2026-10-05). **Pro is $4.99,
+  one time** (2026-12-05); what goes into it is the list in
+  `docs/monetization.md`. **Before Pro goes on
   sale, Open-Meteo's terms**: its free API is for non-commercial use, and
   commercial use means contacting them (its README, read 2026-11-04;
   `docs/monetization.md`, step 0 of "Turning it on"). Its data is CC BY

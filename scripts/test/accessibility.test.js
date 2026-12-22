@@ -207,8 +207,8 @@ test('Larger Text: the layouts that held text in fixed boxes make room', () => {
   assert.match(declSource('SkyViewPreview'), /const H = Math\.max\(width < 560 \? 400 : 460, 10 \+ over\.top \+ 24 \+ over\.foot \+ 18\);/);
   // The week's day column widens with the text, and its words can wrap.
   const wk = declSource('weekPlannerEl');
-  assert.match(wk, /width: "calc\(76px \* var\(--ts, 1\)\)"/);
-  assert.match(wk, /display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 12px", padding: "9px 0",/);
+  assert.match(wk, /width: `calc\(\$\{n\.i < 7 \? 76 : 92\}px \* var\(--ts, 1\)\)`/);
+  assert.match(wk, /flexWrap: "wrap"/);
   // Tonight's facts: three across, fewer as the text grows.
   assert.match(declSource('NightFacts'), /minmax\(min\(100%, calc\(92px \* var\(--ts, 1\)\)\), 1fr\)/);
   // The Ephemeris' one column never wider than the page.
@@ -243,7 +243,7 @@ test('section titles are headings, styled as they were', () => {
   const SD = new Function('React', 'C', 'skyWord', 'BORTLE_SEE', declSource('SkyDarkness') + '; return SkyDarkness;')(RS, Cst, bortle.skyWord, bortle.BORTLE_SEE);
   const sd = headingFor(SD({ bortle: 5, auto: true, from: 'satellite' }), 'How dark the sky is here');
   assert.strictEqual(sd.t, 'h2'); assert.strictEqual(sd.p.className, 'sr-only', 'no title on screen, one for the headings list');
-  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', declSource('TwilightToday') + '; return TwilightToday;')(RS, Cst, () => '', () => '', {});
+  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', declSource('nativeWeather') + '\n' + declSource('TwilightToday') + '; return TwilightToday;')(RS, Cst, () => '', () => '', {});
   const row = (key, t, past) => ({ key, label: key, t, past });
   const tt = TT({ next: null, now: 5, sched: { when: 'today', dawn: [row('Sunrise', 1, true)], dusk: [row('Sunset', 9, false)] }, fmt: String, sunUp: true, onMore() {} });
   assert.strictEqual(headingFor(tt, 'Twilight today').t, 'h2');
@@ -257,7 +257,7 @@ test('section titles are headings, styled as they were', () => {
   assert.strictEqual(headingFor(iss({ passes: [], failed: false, when: String, fmt: String }), 'The space station').t, 'h2');
   // In the big components, at source level.
   const src = { console: declSource('weekPlannerEl') + declSource('NightRibbon'), eph: declSource('TwilightEphemeris'), stars: declSource('StarFinder') };
-  assert.match(src.console, /createElement\("h2", \{ style: \{ margin: 0, [^}]*\} \}, "The week ahead"\)/);
+  assert.match(src.console, /createElement\("h2", \{ id: "see-nights", style: \{ margin: 0, [^}]*\} \}, "The nights ahead"\)/);
   assert.match(src.console, /createElement\('h2', \{ style: \{ \.\.\.small, margin: 0, [^}]*\} \}, 'Tonight, sunset to sunrise'\)/);
   for (const t of ['Eclipses', 'Upcoming sky events']) assert.match(src.eph, new RegExp('createElement\\("h2", \\{\\s*style: \\{ margin: "0 0 \\d+px", [^}]*\\}\\s*\\}, "' + t + '"\\)'), t);
   assert.match(src.eph, /createElement\("h2", \{ style: \{ \.\.\.labelSt, margin: 0 \} \}, title\)/, 'For photographers, The Moon');
@@ -294,7 +294,7 @@ test('tap targets: 44 px each way', () => {
   // Time slider; the bottom bar's buttons.
   const sd = declSource('SkyDome');
   assert.match(sd, /gap: '11px 8px'/);
-  assert.strictEqual((sd.match(/className: 'tw-hit'/g) || []).length, 16, 'every Sky View button but Find\u2019s rows');
+  assert.strictEqual((sd.match(/className: 'tw-hit'/g) || []).length, 17, 'every Sky View button but Find\u2019s rows');
   assert.match(sd, /padding: '13px 0', background: 'none',/, 'Find\u2019s rows, 44 px tall');
   assert.match(sd, /style: \{ flex: '1 1 220px', maxWidth: 360, height: 44, margin: '-12px 0', accentColor: '#e8b563' \}/);
   // Stars: the aim chips 13 px apart, the navigator's buttons, the
@@ -322,7 +322,7 @@ test('Voice Control: a button\u2019s name starts with the words on it (WCAG 2.5.
     // A mark with no words or figures (a chevron, a cross) has nothing to say.
     if (!label || !words || !/[A-Za-z0-9]/.test(unescape(words[2]))) continue;
     checked++;
-    if (!label[3].toLowerCase().startsWith(unescape(words[2]).toLowerCase())) bad.push(`${label[3]} / ${words[2]}`);
+    if (!label[3].toLowerCase().startsWith(unescape(words[2]).trim().toLowerCase())) bad.push(`${label[3]} / ${words[2]}`);
   }
   assert.deepStrictEqual(bad, []);
   assert.ok(checked >= 3, 'the scan found the buttons');

@@ -32,10 +32,10 @@ test('early supporters are the free builds, by whole build number', () => {
 });
 
 // rcApply with a recording stand-in for prefStore, and its rcEarly readable.
-function applier(stored) {
+function applier(stored, held = false) {
   const store = { pro: stored, setPro(v) { this.pro = !!v; }, getPro() { return this.pro; } };
   const src = ['EARLY_BUILDS_BELOW', 'earlySupporter', 'rcEarly', 'rcApply'].map(n => declSource(n)).join('\n');
-  const { rcApply, early } = new Function('prefStore', src + '\nreturn { rcApply, early: () => rcEarly };')(store);
+  const { rcApply, early } = new Function('prefStore', 'rcHeld', src + '\nreturn { rcApply, early: () => rcEarly };')(store, held);
   return { store, rcApply, early };
 }
 const info = (pro, v) => ({ entitlements: { active: pro ? { pro: { identifier: 'pro' } } : {} }, originalApplicationVersion: v });
@@ -56,6 +56,10 @@ test('the store decides Pro: a purchase, or having had the app first', () => {
   a = applier(false);
   assert.strictEqual(a.rcApply(info(true, '3')), true);
   assert.strictEqual(a.early(), false);
+  // This phone had the free app (rcHeld): kept, whatever the store's answer.
+  a = applier(false, true);
+  assert.strictEqual(a.rcApply(info(false, null)), true, 'Android, or TestFlight: the phone remembers');
+  assert.strictEqual(a.early(), true);
   // No answer from the store leaves what was stored.
   for (const res of [null, undefined, {}, { customerInfo: {} }]) {
     a = applier(true);
@@ -65,8 +69,8 @@ test('the store decides Pro: a purchase, or having had the app first', () => {
 
 test('Settings says why Pro is unlocked, and Restore says it too', () => {
   const app = declSource('TwilightApp');
-  assert.match(app, /iapMode \? \(pro && rcEarly \? " Yours free, since you had Twilyte before Pro went on sale\." : " One-time purchase\."\)/);
-  assert.match(app, /\(await rcRestorePro\(\)\) \? \(rcEarly \? "Pro restored\." : "Purchases restored\."\)/);
+  assert.match(app, /rcEarly \? "[^"]*you had Twilyte before/);
+  assert.match(declSource('usePurchase'), /\(await rcRestorePro\(\)\) \? \(rcEarly \? "Pro restored: you had Twilyte before it went on sale\." : "Pro restored\."\)/);
   // rcEarly is set before setPro, whose re-render reads it.
   const apply = declSource('rcApply');
   assert.ok(apply.indexOf('rcEarly =') < apply.indexOf('prefStore.setPro('), 'set before the re-render');
@@ -81,8 +85,8 @@ test('the purchase buys the offering’s Lifetime package', async () => {
       purchasePackage: async ({ aPackage }) => { bought.push(aPackage.id); return { customerInfo: info(true, '140') }; }
     };
     const store = { pro: false, setPro(v) { this.pro = !!v; }, getPro() { return this.pro; } };
-    const src = ['EARLY_BUILDS_BELOW', 'earlySupporter', 'rcEarly', 'rcApply', 'rcPurchasePro'].map(n => declSource(n)).join('\n');
-    return new Function('prefStore', 'rcInit', src + '\nreturn rcPurchasePro;')(store, async () => P)();
+    const src = ['EARLY_BUILDS_BELOW', 'earlySupporter', 'rcEarly', 'rcApply', 'rcOffer', 'rcPurchasePro'].map(n => declSource(n)).join('\n');
+    return new Function('prefStore', 'rcInit', 'rcHeld', src + '\nreturn rcPurchasePro;')(store, async () => P, false)();
   };
   assert.strictEqual(await run(offering({ id: 'life' }, [{ id: 'other' }, { id: 'life' }])), true);
   assert.strictEqual(await run(offering(null, [{ id: 'only' }])), true, 'else the first');
@@ -139,4 +143,46 @@ test('the plan and the release steps say the same numbers as the code', () => {
   assert.match(declSource('rcApply'), /active\.pro/, 'the entitlement the doc names');
   assert.match(read('native/README.md'), /under 100 while the app sells nothing/);
   assert.ok(read('CLAUDE.md').includes('docs/monetization.md'));
+});
+
+test('a phone that had the free app is told from a new one, once, at the first launch that sells', () => {
+  const { freeBuildHere, FREE_TRACES } = extract(['FREE_TRACES', 'freeBuildHere']);
+  const store = o => ({ o, getItem: k => (k in o ? o[k] : null), setItem(k, v) { this.o[k] = v; } });
+  // Nothing sold: never asked, nothing written.
+  let s = store({ tw_loc: '{}' });
+  assert.strictEqual(freeBuildHere(s, false), false);
+  assert.deepStrictEqual(Object.keys(s.o), ['tw_loc']);
+  for (const k of FREE_TRACES) assert.strictEqual(freeBuildHere(store({ [k]: 'x' }), true), true, k);
+  // A new install: "new" for good, though it goes on to save a place.
+  s = store({});
+  assert.strictEqual(freeBuildHere(s, true), false);
+  s.o.tw_loc = '{}'; s.o.tw_welcomed = '1';
+  assert.strictEqual(freeBuildHere(s, true), false, 'the second launch');
+  // Full storage: an earlier build's traces still count.
+  assert.strictEqual(freeBuildHere({ getItem: k => (k === 'tw_loc' ? 'x' : null), setItem() { throw new Error('full'); } }, true), true);
+  assert.strictEqual(freeBuildHere({ getItem() { throw new Error('no storage'); } }, true), false);
+  // Every trace is a key the free app really writes.
+  const html = read('index.html');
+  for (const k of FREE_TRACES) assert.ok(new RegExp(`setItem\\(['"]${k}['"]`).test(html), k);
+  // And it is worked out before anything writes.
+  assert.ok(html.indexOf('const rcHeld') < html.indexOf('const prefStore'));
+});
+
+test('locked only where the store sells Pro and it isn’t owned; every locked part has its words', () => {
+  const locked = (sold, pro) => new Function('rcPlugin', 'prefStore', declSource('proLocked') + '\nreturn proLocked();')(() => sold ? {} : null, { getPro: () => pro });
+  assert.deepStrictEqual([locked(true, false), locked(true, true), locked(false, false), locked(false, true)], [true, false, false, false]);
+  const { PRO_PARTS } = extract(['PRO_PARTS']);
+  const ids = PRO_PARTS.map(p => p[0]), html = read('index.html');
+  assert.strictEqual(new Set(ids).size, ids.length);
+  for (const [, part] of html.matchAll(/React\.createElement\(ProLock, \{ part: "([^"]+)"/g)) assert.ok(ids.includes(part), part);
+  for (const id of ['nights', 'month', 'target', 'moon', 'nav']) assert.ok(html.includes(`ProLock, { part: "${id}"`), id);
+  assert.match(html, /openPro\(['"]time['"]\)/);
+});
+
+test('the store’s errors in words: a cancelled purchase says nothing', () => {
+  const { purchaseWords } = extract(['purchaseWords']);
+  assert.strictEqual(purchaseWords({ code: '1', userCancelled: true }, 'the App Store'), '');
+  assert.match(purchaseWords({ code: '20' }, 'the App Store'), /approv|pending|waiting/i);
+  assert.ok(purchaseWords(new Error('x'), 'the App Store').length > 10);
+  for (const code of ['10', '35']) assert.match(purchaseWords({ code }, 'the App Store'), /^No connection\. Nothing was charged/, 'RevenueCat’s offline ' + code);
 });

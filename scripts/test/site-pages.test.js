@@ -246,11 +246,14 @@ test('/changelog/: every version, newest first, the latest the app\'s own', () =
 
 // The generator as it would be with Google Play live, compiled in memory.
 function liveGenerator() {
-  const Module = require('module');
   const file = require.resolve('../generate-site-pages.js');
   const src = fs.readFileSync(file, 'utf8');
   const on = src.replace(/const PLAY = \{ id: '([^']+)', live: false \};/, "const PLAY = { id: '$1', live: true };");
   assert.notStrictEqual(on, src, 'PLAY is off in the file');
+  return compiled(file, on);
+}
+function compiled(file, on) {
+  const Module = require('module');
   const m = new Module(file, module);
   m.filename = file;
   m.paths = Module._nodeModulePaths(path.dirname(file));
@@ -381,7 +384,9 @@ test('meteor showers: every shower the app knows, with its peak and Moon', () =>
   const by = n => list.find(x => x.name === n);
   assert.strictEqual(sky.moonCase(by('Quadrantids').moon), 'rises-small-hours');
   assert.strictEqual(sky.moonCase(by('Eta Aquariids').moon), 'new');
-  assert.strictEqual(sky.moonCase(by('Perseids').moon), 'sets-midnight');
+  // Bright in the evening, but down for the last dark hours in the north
+  // (from 01:57 in Boston: pro-planners.test.js).
+  assert.ok(by('Perseids').moon.illum > 0.8 && by('Perseids').moon.age < 12);
   assert.ok(by('Geminids').moon.illum > 0.95, 'Geminids under a full Moon');
   assert.ok(by('Lyrids').moon.illum > 0.9, 'Lyrids under a nearly full one');
   // The Moon's cases, at their edges (days since new Moon), and the short
@@ -418,4 +423,22 @@ test('page counts: the Worker counts exactly the pages that ask', () => {
   const privacy = read('privacy.html');
   assert.match(privacy, /id="page-views"/);
   assert.match(privacy, /only the name of the\s+page and when, not your IP address or a hash of it/);
+});
+
+test('Twilyte Pro: not a word until it is on sale, then what it costs, what it does and who has it free', () => {
+  assert.strictEqual(gen.PRO.live, false, 'not on sale yet');
+  const sells = /RC_KEYS\s*=\s*\{[^}]*ios:\s*['"]appl_/.test(read('index.html'));
+  assert.ok(!sells || gen.PRO.live, 'the app sells Pro: set PRO.live and run the generator');
+  for (const f of PAGE_FILES) assert.doesNotMatch(OUT[f], /Twilyte Pro|\$4\.99/, f);
+
+  const file = require.resolve('../generate-site-pages.js'), src = fs.readFileSync(file, 'utf8');
+  const on = src.replace(/(const PRO = \{ price: '[^']+', )live: false/, '$1live: true');
+  assert.notStrictEqual(on, src);
+  const live = compiled(file, on).render(), about = live['about/index.html'], press = live['press/index.html'];
+  assert.match(about, /id="pro"[\s\S]*one purchase, \$4\.99 in the US, paid once/);
+  assert.match(about, /href="#pro">Twilyte Pro<\/a>, for planning ahead, is one purchase of \$4\.99/);
+  assert.match(about, /had the app before Pro went on sale, it’s yours free/);
+  assert.doesNotMatch(about, /or export a whole month/, 'Pro’s now');
+  assert.match(press, /<dt>Price<\/dt><dd>Free, with no ads\. Twilyte Pro is one purchase of \$4\.99/);
+  for (const m of press.matchAll(/href="\/(store-assets\/[^"]+)"/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', '..', m[1])), m[1]);
 });

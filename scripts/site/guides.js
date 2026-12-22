@@ -311,7 +311,7 @@ ${showers.map(x => `    <tr><th scope="row">${x.name}</th><td>${sky.nightOf(x.pe
 <ul>
   <li><strong>The Quadrantids</strong>, early January: a crescent Moon rises only in the small hours, so most of the night is dark. The peak is short, so the one night matters.</li>
   <li><strong>The Eta Aquariids</strong>, early May: a new Moon, and a good shower from the southern hemisphere and the tropics, in the hours before dawn.</li>
-  <li><strong>The Perseids</strong>, mid-August: the Moon sets around midnight, which leaves the best hours, before dawn, dark.</li>
+  <li><strong>The Perseids</strong>, mid-August: the Moon is bright through the evening and sets in the small hours, which leaves the last stretch before dawn, the best of it, dark.</li>
 </ul>
 <p>The Geminids, usually the year’s best, peak under a full Moon this year, and the Lyrids under a nearly full one: only the brightest meteors will show.</p>
 

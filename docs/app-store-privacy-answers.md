@@ -9,7 +9,9 @@ by exact wording below.
 
 The underlying facts driving every answer here: no accounts, no ads, no
 analytics SDK, no cookies. The only data that leaves the device is (a)
-coordinates sent to Open-Meteo for weather/place-search, (b) — native app
+coordinates or search text sent for the forecast and the place search
+(Apple's WeatherKit and MapKit in the iPhone app since 1.0.1, Open-Meteo
+everywhere else), (b) — native app
 only — an anonymous RevenueCat install ID + purchase receipt for IAP
 verification. The app also fetches the space station's orbit
 from CelesTrak (a fixed URL, the same for everyone, carrying no location or
@@ -56,6 +58,9 @@ Declare these two data types:
 
 ### 1. Location
 - **Collected:** Yes
+- **Also covers** the coordinates of places the person saved, which the
+  planner sends to Apple Weather with their own (2026-12-22). The widgets add
+  nothing: they read what the app wrote on the phone and connect to nothing.
 - **Type:** Precise Location *(declare Precise, not Coarse — the app
   requests location with `enableHighAccuracy: false`, which is a hint, not
   a guarantee; Apple wants the more conservative answer since iOS may still

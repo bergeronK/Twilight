@@ -67,7 +67,7 @@ test('the navigator\'s material is whole, under one fold on the Stars tab', () =
 
 // The footer's link goes to Help's "Get in touch" (2026-10-21): an email
 // address first, which App Review wants (the GitHub form needs an account),
-// and the GitHub form, which uses this template, second. Help is bundled
+// and until 2026-12-22 the GitHub form, whose template stays in the repo. Help is bundled
 // into the apps, so the link works offline there too.
 test('the feedback link and its template', () => {
   const root = path.join(__dirname, '..', '..');
@@ -76,7 +76,7 @@ test('the feedback link and its template', () => {
   const help = fs.readFileSync(path.join(root, 'support.html'), 'utf8');
   assert.match(help, /<h2 id="contact">/);
   assert.match(help, /href="mailto:support@twilyte\.info"/);
-  assert.ok(help.includes('https://github.com/bergeronK/Twilight/issues/new?template=feedback.md'));
+  assert.ok(!/github\.com/i.test(help), 'the form’s address carried the owner’s name (2026-12-22)');
   const tpl = fs.readFileSync(path.join(root, '.github', 'ISSUE_TEMPLATE', 'feedback.md'), 'utf8');
   assert.match(tpl, /^---\nname: Feedback\n/);
 });
@@ -91,7 +91,7 @@ test('how dark the sky is sits right under tonight’s ribbon and facts, before 
   // The Console hands the hero the Bortle block as that prop, draws it
   // nowhere else, and no longer shows the 0-100 score at all.
   const app = declSource('RealtimeTwilight');
-  const call = app.slice(app.indexOf('React.createElement(HorizonHero, {'), app.indexOf('weekPlannerEl(wxWeek'));
+  const call = app.slice(app.indexOf('React.createElement(HorizonHero, {'), app.indexOf('React.createElement(NightPlanner'));
   const dark = call.slice(call.indexOf('darkness: '), call.indexOf('corner: factCorner'));
   assert.ok(dark.length > 0 && /React\.createElement\(SkyDarkness, \{ bortle, auto: bortleMode === 'auto', from: bortleFrom \}\)/.test(dark));
   assert.strictEqual((app.match(/React\.createElement\(SkyDarkness/g) || []).length, 1);

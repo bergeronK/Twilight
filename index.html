@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-+RRz6SUaV5CHo6N8bbIgWbQSsMf8ux8ZYeiI5d+DJT0=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LtvvfGVmfcoHWp4+TD4Lt7CBdUP12N0xoz2a4TCIlgA=' 'sha256-2WFykE7wvy9rfb6MuxdEk17+inylzAieA3wTF6WO6oc=' 'sha256-5iQLZZarga65DX0f9Sd0iyRmfHgUzB8mc6W/19dA1m0=' 'sha256-Qx6YIcwJG4zd9FKkCrhxu7XarJtwxDsFerKnqW+V/sU=' 'sha256-JAy4ooiqCu/2GUX/T0oycyxLZ4vrWZ1Xwxtepo5wmOg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://twilight-counter.ken-b39.workers.dev https://twilyte-alerts.ken-b39.workers.dev https://celestrak.org https://services.swpc.noaa.gov; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0e0d0b" />
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -90,6 +90,7 @@
     --band-naut:#5a7fb0;
     --band-astro:#2b3358;
     --band-night:#1a1f38;
+    --band-night-deep:#0a0d1c; /* fully dark, in the month planner's chart, where it's told from deep twilight */
     --band-moon:#e8e6df;     /* the Moon's time up, under tonight's ribbon */
     --dot-rise:#e0b96f;      /* the day's times: sunrise and sunset (civil and nautical use their bands) */
     --dot-astro:#4b5794;     /* astronomical, lighter than its band so a 7 px dot shows */
@@ -1986,6 +1987,12 @@ async function skyBortle(lat, lon, get = lpFetch) {
   const ratio = lpRatioAt(t, idx.res, lat0, lon0, lat, lonW);
   return { bortle: lpBortle(ratio), ratio };
 }
+// A place's class and where it came from: the satellite's night lights
+// first, the towns around where the tiles can't say.
+function placeBortle(lat, lon) {
+  return skyBortle(lat, lon).then(r => r ? { b: r.bortle, from: 'satellite' }
+    : loadBortleCities().then(data => ({ b: estimateBortle(lat, lon, data), from: 'towns' })));
+}
 // RevenueCat's public SDK keys, one per platform (see "Pro entitlement" below
 // and docs/monetization.md). Here, ahead of prefStore, which reads them.
 const RC_KEYS = { ios: "", android: "" };
@@ -2004,10 +2011,31 @@ function appStoreUrl(campaign) {
     (APP_STORE_PT ? "pt=" + encodeURIComponent(APP_STORE_PT) + "&" : "") +
     "ct=" + encodeURIComponent(campaign) + "&mt=8";
 }
+// Whether this phone had Twilyte while it sold nothing, worked out once, on
+// the first launch of a build that sells Pro: anything an earlier launch
+// kept (the welcome closed, a place, a tab) means yes. The store can say the
+// same (earlySupporter), but only online, only on iOS, and not always; this
+// keeps the promise offline, and on Android for anyone who updates in place.
+const FREE_TRACES = ['tw_welcomed', 'tw_loc', 'tw_hint', 'tw_tab', 'tw_visit_days'];
+function freeBuildHere(store, sold) {
+  if (!sold) return false;
+  try {
+    let first = store.getItem('tw_first');
+    if (first === null) {
+      first = FREE_TRACES.some(k => store.getItem(k) !== null) ? 'free' : 'new';
+      // Full storage mustn't undo the answer: the traces are still there.
+      try { store.setItem('tw_first', first); } catch (e) {}
+    }
+    return first === 'free';
+  } catch (e) { return false; }
+}
+// Read before anything below writes to storage.
+const rcHeld = (() => { try { return freeBuildHere(localStorage, !!rcPlugin()); } catch (e) { return false; } })();
 /* ---- Global user preferences (external store, no prop drilling) ---- */
 const prefStore = (() => {
-  // pro: the week planner. Everyone has it until the store sells it; then
-  // nobody does until the store says so, offline on a first launch included.
+  // pro: Twilyte Pro. Everyone has it until the store sells it; then nobody
+  // does until the store says so, offline on a first launch included, except
+  // whoever had the app before (rcHeld).
   let h24 = true, bortle = 0, pro = !rcPlugin(), bortleMode = 'auto';
   let aimOffset = 0; // Aim Assist manual compass correction, degrees
   let skyFov = 63;   // Sky View vertical field of view, degrees
@@ -2015,6 +2043,8 @@ const prefStore = (() => {
   try { const v = localStorage.getItem('tw_h24'); if (v !== null) h24 = v === '1'; } catch (e) {}
   try { bortle = parseInt(localStorage.getItem('tw_bortle') || '0', 10) || 0; } catch (e) {}
   try { const v = localStorage.getItem('tw_pro'); if (v !== null) pro = v === '1'; } catch (e) {}
+  // Over a stored "off" too: 1.0's switch only hid the week planner.
+  if (rcHeld) pro = true;
   try { aimOffset = parseFloat(localStorage.getItem('tw_aim_offset') || '0') || 0; } catch (e) {}
   try { const v = parseFloat(localStorage.getItem('tw_sky_fov')); if (v >= 30 && v <= 100) skyFov = v; } catch (e) {}
   try { const v = localStorage.getItem('tw_sky_lines'); if (v !== null) skyLines = v === '1'; } catch (e) {}
@@ -2064,6 +2094,11 @@ function useH24() { return React.useSyncExternalStore(prefStore.subscribe, prefS
 function useBortle() { return React.useSyncExternalStore(prefStore.subscribe, prefStore.getBortle); }
 function useBortleMode() { return React.useSyncExternalStore(prefStore.subscribe, prefStore.getBortleMode); }
 function usePro() { return React.useSyncExternalStore(prefStore.subscribe, prefStore.getPro); }
+// Locked: this app sells Pro and this person doesn't have it. Never on the
+// website or in an app that sells nothing, whatever the planner's switch
+// says: what was free there stays open.
+function proLocked() { return !!rcPlugin() && !prefStore.getPro(); }
+function useLocked() { usePro(); return proLocked(); }
 function useAimOffset() { return React.useSyncExternalStore(prefStore.subscribe, prefStore.getAimOffset); }
 function useSkyFov() { return React.useSyncExternalStore(prefStore.subscribe, prefStore.getSkyFov); }
 function useSkyLines() { return React.useSyncExternalStore(prefStore.subscribe, prefStore.getSkyLines); }
@@ -2126,19 +2161,24 @@ function rcApply(res) {
   const active = info && info.entitlements && info.entitlements.active;
   if (active) {
     // Set before setPro: its re-render reads it for the settings' words.
-    rcEarly = !active.pro && earlySupporter(info);
+    rcEarly = !active.pro && (rcHeld || earlySupporter(info));
     prefStore.setPro(!!active.pro || rcEarly);
   }
   return prefStore.getPro();
 }
-async function rcPurchasePro() {
+// Pro is one non-consumable, offered as the offering's Lifetime package.
+// The store's own words for its price, in the buyer's money.
+async function rcOffer() {
   const P = await rcInit();
   if (!P) throw new Error("Purchases unavailable");
   const res = await P.getOfferings();
   const cur = (res && res.current) || (res && res.offerings && res.offerings.current);
-  // Pro is one non-consumable, offered as the offering's Lifetime package.
   const pkg = cur && (cur.lifetime || (cur.availablePackages && cur.availablePackages[0]));
   if (!pkg) throw new Error("No product configured");
+  return { P, pkg, price: (pkg.product && pkg.product.priceString) || "" };
+}
+async function rcPurchasePro() {
+  const { P, pkg } = await rcOffer();
   return rcApply(await P.purchasePackage({ aPackage: pkg }));
 }
 async function rcRestorePro() {
@@ -2146,8 +2186,30 @@ async function rcRestorePro() {
   if (!P) throw new Error("Purchases unavailable");
   return rcApply(await P.restorePurchases());
 }
-// Native boot: reconcile the stored pro flag with the store entitlement.
-rcInit().then(P => { if (P) P.getCustomerInfo().then(rcApply).catch(() => {}); });
+// What went wrong, in words; nothing for a change of mind. RevenueCat's
+// codes: 1 cancelled, 2 the store's own trouble, 3 not allowed on this
+// phone (Screen Time), 6 already bought, 10 offline, 20 waiting for someone
+// else's approval (Ask to Buy, or a slow payment).
+function purchaseWords(e, store) {
+  const code = String((e && e.code) == null ? "" : e.code), text = String((e && e.message) || e || "");
+  if ((e && e.userCancelled) || code === "1" || /cancel/i.test(text)) return "";
+  if (code === "20") return "Waiting for approval. Pro unlocks by itself once the payment goes through.";
+  if (code === "3") return "Purchases are turned off on this device, in Screen Time or its restrictions.";
+  if (code === "6") return "You already have Pro. Tap Restore purchases to bring it back.";
+  if (code === "10" || code === "35") return "No connection. Nothing was charged; try again when you’re online.";
+  return `${store} couldn’t complete that. Try again later.`;
+}
+function storeName() {
+  const c = window.Capacitor;
+  return c && c.getPlatform && c.getPlatform() === "android" ? "Google Play" : "The App Store";
+}
+// Native boot: reconcile the stored pro flag with the store entitlement, now
+// and whenever the store has news (a purchase approved later, a refund).
+rcInit().then(P => {
+  if (!P) return;
+  P.getCustomerInfo().then(rcApply).catch(() => {});
+  try { if (P.addCustomerInfoUpdateListener) Promise.resolve(P.addCustomerInfoUpdateListener(rcApply)).catch(() => {}); } catch (e) {}
+});
 // To the nearest minute, as almanacs give times (and as the Ephemeris
 // does): Intl alone drops the seconds, so a sunset at 18:37:50 read 18:37
 // here and 18:38 there.
@@ -2435,7 +2497,7 @@ const C = {
 // Bumped with sw.js's CACHE, so a Sensor details screenshot says which build
 // it came from. It sat at v56 for weeks while the app moved on, which made
 // every field report ambiguous.
-const BUILD = "v172";
+const BUILD = "v174";
 const PAGE_BG = "radial-gradient(1200px 760px at 75% -10%, #1b2440 0%, #0a0e1e 45%, #04050d 100%)";
 // In red light mode all three tabs share the red tokens' wash instead: the
 // navy above is blue light, which is what the mode is there to keep out.
@@ -2719,6 +2781,8 @@ function appLinkHref(url, search) {
     return u.search === search ? null : '/' + u.search;
   } catch (e) { return null; }
 }
+// What a locked widget opens when tapped (TwilyteWidget.swift, TwilyteWidgets.java).
+const WIDGET_PRO_URL = 'twilyte://pro';
 // Listens with Capacitor's App plugin: the link that started the app, and
 // any that arrive while it's open. Each reloads the page at its address, so
 // the place and tab are read exactly as at any start.
@@ -2726,10 +2790,20 @@ function listenForAppLinks() {
   const c = typeof window !== 'undefined' && window.Capacitor;
   if (!c || !c.Plugins || !c.Plugins.App || !c.getPlatform || !NATIVE_FILES.includes(c.getPlatform())) return;
   const App = c.Plugins.App;
-  const go = url => { const h = appLinkHref(url, window.location.search); if (h) window.location.replace(h); };
+  const go = url => {
+    if (url === WIDGET_PRO_URL) { if (proLocked()) openPro('widgets'); return; }
+    const h = appLinkHref(url, window.location.search);
+    if (h) window.location.replace(h);
+  };
   try {
     App.addListener('appUrlOpen', e => go(e && e.url));
-    Promise.resolve(App.getLaunchUrl()).then(r => go(r && r.url), () => {});
+    // The launch's own link stays the same as pages come and go (Help and
+    // back), so the widgets' one opens the sheet only once a launch.
+    Promise.resolve(App.getLaunchUrl()).then(r => {
+      const url = r && r.url;
+      if (url === WIDGET_PRO_URL) { try { if (sessionStorage.getItem('tw_prolink')) return; sessionStorage.setItem('tw_prolink', '1'); } catch (e) {} }
+      go(url);
+    }, () => {});
   } catch (e) {}
 }
 function canLocate() {
@@ -3444,6 +3518,7 @@ function drawHorizonGround(g, w, h, o, hy, X) {
     g.beginPath();
     g.moveTo(-b, h);
     for (let x = -b; x <= w + b; x += 3) g.lineTo(x, hy - top(x));
+    g.lineTo(w + b, hy - top(w + b)); // the last step can stop 2 px short: a notch of sky at the edge
     g.lineTo(w + b, h);
     g.closePath();
     g.fill();
@@ -3530,7 +3605,11 @@ function showerPeakMs(sh, ms) {
   const y = new Date(ms).getUTCFullYear();
   let t = [y - 1, y, y + 1].map(yy => Date.UTC(yy, sh[1] - 1, 1) + (sh[2] - 1) * 86400000)
     .reduce((a, b) => Math.abs(b - ms) < Math.abs(a - ms) ? b : a);
-  for (let k = 0; k < 3; k++) t += (((sh[7] - sunRaDec(new Date(t)).lon) % 360 + 540) % 360 - 180) / 0.98565 * 86400000;
+  // IMO's longitudes are for the equinox of 2000 and sunRaDec's for the
+  // date's own; the 0.014° a year between them had put 2026's peaks nine
+  // hours early.
+  const since2000 = 0.013969 * (ms - Date.UTC(2000, 0, 1, 12)) / (365.25 * 86400000);
+  for (let k = 0; k < 3; k++) t += (((sh[7] + since2000 - sunRaDec(new Date(t)).lon) % 360 + 540) % 360 - 180) / 0.98565 * 86400000;
   return t;
 }
 // When a shower near its peak peaks, against tonight's dark span. A peak
@@ -3720,7 +3799,7 @@ function twilightDay(sunEv, now) {
    for the Sun to light from below, and a clear horizon toward it for the
    light to get through. Thick low cloud either overhead or toward the Sun
    kills it, and a sky with no cloud at all gives a clean glow on the horizon
-   but little colour. That is the whole rule, applied to Open-Meteo's cloud
+   but little colour. That is the whole rule, applied to the forecast's cloud
    layers at the hour here and 150 km toward where the Sun sets or rises. An
    estimate, and it says so. */
 // A point `km` along a great circle from lat/lon on a bearing (degrees).
@@ -3729,6 +3808,62 @@ function pointToward(lat, lon, bearing, km) {
   const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
   const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
   return { lat: +(p2 * R2D).toFixed(2), lon: +(((l2 * R2D + 540) % 360) - 180).toFixed(2) };
+}
+/* ---- Where the forecast comes from (2026-12-22) ----
+   The iPhone app asks Apple's WeatherKit (TwilyteWeather, AppleServices.swift):
+   Open-Meteo's free service isn't for an app that sells something, and a
+   monthly bill can't be paid out of one-time purchases. The website and the
+   Android app ask Open-Meteo. Either way the page gets Open-Meteo's shape,
+   so nothing past here knows which it was, but for the credit. Apple's goes
+   ten days ahead (Open-Meteo's sixteen), and has cloud by height, which the
+   sunset's colour needs, from iOS 18. */
+function nativeWeather() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.TwilyteWeather || !c.getPlatform || c.getPlatform() !== 'ios') return null;
+  return c.Plugins.TwilyteWeather;
+}
+// Apple's page of data sources, which its terms ask to be linked wherever its
+// forecast is shown. The plugin sends the current address with each forecast.
+let appleLegal = 'https://weatherkit.apple.com/legal-attribution.html';
+function appleHours(p) {
+  if (!p || !Array.isArray(p.time) || !p.time.length || !Array.isArray(p.cloud)) return null;
+  const pc = a => a.map(v => Number.isFinite(v) ? Math.round(v * 100) : null);
+  const hourly = { time: p.time.map(t => new Date(t).toISOString().slice(0, 16)), cloud_cover: pc(p.cloud), precipitation_probability: pc(p.rain || []) };
+  if (p.low && p.mid && p.high) Object.assign(hourly, { cloud_cover_low: pc(p.low), cloud_cover_mid: pc(p.mid), cloud_cover_high: pc(p.high) });
+  return { utc_offset_seconds: 0, hourly };
+}
+// One forecast per place, in order (null where Apple had none for one).
+// `openMeteo` is the rest of that request: which hours, how many days.
+async function fetchForecasts(places, openMeteo, get = u => fetch(u), W = nativeWeather()) {
+  if (W) {
+    let d;
+    try { d = await W.hourly({ places: places.map(p => ({ lat: +p.lat, lon: +p.lon })) }); }
+    // As fetch says it, for netWhy.
+    catch (e) { throw e && e.code === 'OFFLINE' ? new TypeError('offline') : e; }
+    if (d && String(d.legal).startsWith('https:')) appleLegal = d.legal;
+    const list = ((d && d.places) || []).map(appleHours);
+    if (!list[0] && places.length === 1 || !list.some(Boolean)) throw new Error('no forecast');
+    return list;
+  }
+  const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${places.map(p => p.lat).join(',')}&longitude=${places.map(p => p.lon).join(',')}&${openMeteo}&timezone=auto`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  return Array.isArray(d) ? d : [d];
+}
+// The credit beside a forecast. Open-Meteo's data is CC BY 4.0, and it asks
+// for one where its data is shown (its README, 2026-11-04). Apple asks for
+// its mark, the link to its sources, and a word that its data was changed.
+// `brief`: after a line that already says it's an estimate.
+function forecastCredit(apple = !!nativeWeather(), brief) {
+  const a = (href, text) => React.createElement("a", { key: href, href, target: "_blank", rel: "noopener noreferrer", style: { color: "inherit" } }, text);
+  if (!apple) return ["Cloud forecast by ", a("https://open-meteo.com/", "Open-Meteo.com"), " (CC BY 4.0)."];
+  if (brief) return [" Twilyte’s own, from ", appleWeatherMark(), ". ", a(appleLegal, "Other data sources"), "."];
+  return ["Cloud forecast from ", appleWeatherMark(), ". The scores and estimates are Twilyte\u2019s own, worked out from it. ", a(appleLegal, "Other data sources"), "."];
+}
+// The mark is Apple's logo, a character only its own fonts have.
+function appleWeatherMark() {
+  return React.createElement("span", { key: "mark", style: { fontFamily: "-apple-system, system-ui", whiteSpace: "nowrap" } },
+    React.createElement("span", { "aria-hidden": "true" }, "\uF8FF"), React.createElement("span", { className: "sr-only" }, "Apple"), " Weather");
 }
 // The forecast as the app keeps it: here, with the points toward the sunset
 // and the sunrise as `west` and `east` when the reply carried them (a cached
@@ -3888,7 +4023,9 @@ function TwilightToday({ next, now, sched, fmt, sunUp, onMore, glows, reminders,
           React.createElement("div", { style: { fontSize: 12.5, color: C.inkDim, marginTop: 2, maxWidth: "52ch" } }, g.detail)))),
       React.createElement("div", { style: { fontSize: 11.5, color: C.inkFaint, marginTop: 8 } },
         (glows.length > 1 ? "Estimates from the cloud forecast." : "An estimate from the cloud forecast.") +
-        (stale ? ` ${stale[0].toUpperCase()}${stale.slice(1)}.` : ""))),
+        (stale ? ` ${stale[0].toUpperCase()}${stale.slice(1)}.` : ""),
+        // Apple's mark goes wherever its forecast is shown.
+        ...(nativeWeather() ? forecastCredit(true, true) : []))),
     // No forecast at all: one line where the colour would be, rather than
     // nothing (offline review, v164).
     noWx && !(glows && glows.length) && React.createElement("p", {
@@ -4308,13 +4445,18 @@ function scoreHours(wx, loc, startMs, endMs) {
     if (alt > -6) continue; // daylight / civil twilight: not observing time
     const m = moonState(d, loc.lat, loc.lon);
     const moonPen = m.alt > 0 ? m.illum * Math.min(1, m.alt / 40) * 2.2 : 0;
-    const c = cloud[i] == null ? 0 : cloud[i];
+    // No figure is no forecast (the far end of the 16 days), not a clear sky.
+    if (cloud[i] == null) continue;
+    const c = cloud[i];
     const hi = high[i] == null ? 0 : high[i];
     const pp = precip[i] == null ? 0 : precip[i];
     const precipFactor = pp >= 60 ? 0.15 : pp >= 30 ? 0.6 : 1;
     const clarity = (1 - c / 100) * (1 - 0.4 * hi / 100) * precipFactor;
     const moonFactor = Math.max(0, Math.min(1, 1 - moonPen / 2.2));
-    out.push({ t, astro: alt <= -12, score: 100 * clarity * moonFactor, cloud: c, precip: pp, moonPen });
+    // It ends early if the Sun gets too high before the next one.
+    const dark = alt <= -12 ? -12 : -6, next = sunAltitude(new Date(t + 3600000), loc.lat, loc.lon);
+    const end = next <= dark ? t + 3600000 : t + 3600000 * (dark - alt) / (next - alt);
+    out.push({ t, end, astro: alt <= -12, score: 100 * clarity * moonFactor, cloud: c, precip: pp, moonPen });
   }
   return out;
 }
@@ -4322,11 +4464,15 @@ function summarize(hours) {
   if (!hours.length) return null;
   const astroHours = hours.filter(h => h.astro);
   const pool = astroHours.length ? astroHours : hours; // prefer true astronomical darkness
-  let best = pool[0], bestVal = pool[0].score;
-  for (let i = 0; i < pool.length; i++) {
-    const a = pool[i].score, b = i + 1 < pool.length ? pool[i + 1].score : a;
-    const v = (a + b) / 2; // best contiguous ~2h block
-    if (v > bestVal) { bestVal = v; best = pool[i]; }
+  // The best two hours together, or the first alone where it beats them (the
+  // Moon not up yet). The last before dawn used to count alone too, as if
+  // the next were as good, and "05–07" ran into daylight.
+  let best = pool[0], bestVal = pool[0].score, long = 1, endMs = pool[0].end;
+  for (let i = 0; i + 1 < pool.length; i++) {
+    if (pool[i + 1].t - pool[i].t > 5400000) continue;
+    // A second hour that dawn cuts short counts for as much as is left of it.
+    const v = (pool[i].score + pool[i + 1].score * (pool[i + 1].end - pool[i + 1].t) / 3600000) / 2;
+    if (v > bestVal || (v === bestVal && long === 1)) { bestVal = v; best = pool[i]; long = 2; endMs = pool[i + 1].end; }
   }
   const score = Math.round(bestVal);
   let factor;
@@ -4337,7 +4483,7 @@ function summarize(hours) {
     const cloudDef = best.cloud / 100, moonDef = best.moonPen / 2.2;
     factor = cloudDef >= moonDef ? (best.cloud >= 60 ? "cloudy" : "some cloud") : "moonlit";
   }
-  return { score, factor, bestMs: best.t, astro: astroHours.length > 0, hours: pool };
+  return { score, factor, bestMs: best.t, endMs, astro: astroHours.length > 0, hours: pool };
 }
 // Tonight: the dark window from now to ~18h out.
 function clearDarkScore(wx, loc, bortle, nowMs) {
@@ -4346,8 +4492,10 @@ function clearDarkScore(wx, loc, bortle, nowMs) {
   if (!hours.length) return { score: null, factor: "no night ahead", astro: false, hours: [] };
   return summarize(hours);
 }
-// Pro: rank the next 7 nights, each scored over its own dusk-to-dawn window.
-function weekOutlook(wx, loc, bortle, nowMs) {
+// Pro: the next nights (7, or as many as asked), each scored over its own
+// dusk-to-dawn window. `covered`: the forecast reaches well past
+// that midnight.
+function weekOutlook(wx, loc, bortle, nowMs, count = 7) {
   if (!wx || !wx.hourly || !wx.hourly.time) return [];
   const nights = [];
   // The local midnights ahead, a calendar day apart. Adding 24 hours at a
@@ -4355,13 +4503,293 @@ function weekOutlook(wx, loc, bortle, nowMs) {
   // (review, 2026-10-10: "Saturday, Saturday" in New York's last October
   // week); from each midnight, 36 hours on is always inside the next day.
   let mid = localMidnight(loc.tz, nowMs);
-  for (let i = 0; i < 7; i++) {
+  const off = (wx.utc_offset_seconds || 0) * 1000, cloud = wx.hourly.cloud_cover || [];
+  let last = wx.hourly.time.length - 1;
+  while (last > 0 && cloud[last] == null) last--;
+  const until = Date.parse(wx.hourly.time[last] + "Z") - off;
+  for (let i = 0; i < count; i++) {
     mid = localMidnight(loc.tz, mid + 36 * 3600000); // upcoming local midnight
     const start = Math.max(mid - 8 * 3600000, nowMs - 1800000);
     const sum = summarize(scoreHours(wx, loc, start, mid + 8 * 3600000));
-    nights.push({ i, mid, sum });
+    // A forecast that stops soon after midnight has seen half the night.
+    const covered = until >= mid + 4 * 3600000;
+    nights.push({ i, mid, sum: covered || i < 7 ? sum : null, covered });
   }
   return nights;
+}
+/* ---- One night, worked out whole ----
+   Noon to noon round the local midnight `mid`, every ten minutes: the Sun,
+   the Moon as seen from the ground, and the Milky Way's centre in
+   Sagittarius. From those, each as [start, end] spans in ms:
+     night    the Sun down
+     naut     nautical darkness or darker (Sun 12° down)
+     dark     fully dark (Sun 18° down)
+     moonUp   the Moon above the horizon
+     moonless fully dark with the Moon down
+     milky    that, with the Milky Way's centre 10° up or more
+   The planners below (the nights ahead, the month, one target) all read
+   this, so they can't disagree about when it is dark. Edges are found on
+   the straight line between samples, good to well under a minute. */
+const CORE_RA = 266.4, CORE_DEC = -28.9, CORE_UP = 10;
+function spansWhere(g, t0, step) {
+  const out = [];
+  let open = g[0] > 0 ? t0 : null;
+  for (let i = 1; i < g.length; i++) {
+    if (g[i - 1] > 0 === g[i] > 0) continue;
+    const t = t0 + step * (i - 1 + g[i - 1] / (g[i - 1] - g[i]));
+    if (g[i] > 0) open = t; else { out.push([open, t]); open = null; }
+  }
+  if (open !== null) out.push([open, t0 + step * (g.length - 1)]);
+  return out;
+}
+// Kept, because the planners and the widgets ask for the same nights again.
+const nightsKept = new Map();
+function nightSky(lat, lon, mid) {
+  const key = lat + ',' + lon + ',' + mid;
+  let n = nightsKept.get(key);
+  if (!n) {
+    n = nightSkyAt(lat, lon, mid);
+    if (nightsKept.size >= 80) nightsKept.delete(nightsKept.keys().next().value);
+    nightsKept.set(key, n);
+  }
+  return n;
+}
+function nightSkyAt(lat, lon, mid) {
+  const step = 600000, t0 = mid - 72 * step, sun = [], moon = [], core = [];
+  for (let i = 0; i <= 144; i++) {
+    const d = new Date(t0 + i * step);
+    sun.push(sunAltitude(d, lat, lon));
+    moon.push(moonAltSeen(d, lat, lon));
+    core.push(starHcZn(CORE_RA, CORE_DEC, lat, lon, d).alt);
+  }
+  const w = f => spansWhere(sun.map((_, i) => f(i)), t0, step);
+  return {
+    mid, t0, step, sun, moon, core, illum: moonState(new Date(mid), lat, lon).illum,
+    night: w(i => -0.833 - sun[i]), naut: w(i => -12 - sun[i]), dark: w(i => -18 - sun[i]),
+    moonUp: w(i => moon[i] + 0.833),
+    moonless: w(i => Math.min(-18 - sun[i], -0.833 - moon[i])),
+    milky: w(i => Math.min(-18 - sun[i], -0.833 - moon[i], core[i] - CORE_UP))
+  };
+}
+const spanHours = spans => spans.reduce((a, [s, e]) => a + e - s, 0) / 3600000;
+const longestSpan = spans => spans.reduce((a, b) => (!a || b[1] - b[0] > a[1] - a[0] ? b : a), null);
+// "7 h 40 min", "7 h", "40 min".
+function durWords(h) {
+  const m = Math.round(h * 60), hh = Math.floor(m / 60), mm = m % 60;
+  return hh ? hh + ' h' + (mm ? ' ' + mm + ' min' : '') : mm + ' min';
+}
+// A night's darkness and Moon in two sentences.
+function nightWords(n, fmt) {
+  const d = longestSpan(n.dark), lit = Math.round(n.illum * 100);
+  if (!d) return n.naut.length ? 'It never gets fully dark this night, only to deep twilight.' : 'The sky stays in twilight all night.';
+  const dark = `Fully dark from ${fmt(d[0])} to ${fmt(d[1])}`;
+  const free = spanHours(n.moonless), all = spanHours(n.dark);
+  const best = longestSpan(n.moonless);
+  if (all - free < 0.1) return `${dark}, with the Moon down throughout.`;
+  if (free < 0.1) return `${dark}. The Moon, ${lit}% lit, is up the whole time.`;
+  const more = n.moonless.length > 1 ? 'mostly ' : '';
+  return `${dark}. The Moon is ${lit}% lit; without it, ${more}from ${fmt(best[0])} to ${fmt(best[1])}.`;
+}
+// The forecast cloud across a span, in its three parts, or null where the
+// forecast doesn't reach.
+function cloudWords(wx, span) {
+  const H = wx && wx.hourly;
+  if (!H || !H.time || !span) return null;
+  const off = (wx.utc_offset_seconds || 0) * 1000, third = (span[1] - span[0]) / 3, sums = [[0, 0], [0, 0], [0, 0]];
+  H.time.forEach((x, i) => {
+    const t = Date.parse(x + 'Z') - off, c = (H.cloud_cover || [])[i];
+    if (c == null || t < span[0] - 1800000 || t > span[1] + 1800000) return;
+    const k = Math.max(0, Math.min(2, Math.floor((t - span[0]) / third)));
+    sums[k][0] += c; sums[k][1]++;
+  });
+  if (sums.some(q => !q[1])) return null;
+  const v = sums.map(q => Math.round(q[0] / q[1] / 5) * 5);
+  if (Math.max(...v) - Math.min(...v) <= 15) return `Cloud about ${Math.round((v[0] + v[1] + v[2]) / 15) * 5}% through the night.`;
+  return `Cloud about ${v[0]}% early, ${v[1]}% in the middle of the night and ${v[2]}% before dawn.`;
+}
+// A calendar event for a night out, with an hour's warning.
+function nightICS({ id, title, start, end, lines }, stamp) {
+  const dt = t => new Date(t).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = x => x.replace(/[\\;,]/g, m => "\\" + m);
+  return ["BEGIN:VEVENT", "UID:" + id + "-" + Math.round(start / 60000) + "@twilyte.info", "DTSTAMP:" + dt(stamp),
+    "DTSTART:" + dt(start), "DTEND:" + dt(end), "SUMMARY:" + esc(title), "DESCRIPTION:" + esc(lines.filter(Boolean).join(" ")),
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc(title + " in an hour"), "TRIGGER:-PT60M", "END:VALARM", "END:VEVENT"];
+}
+const calendarOf = events => ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Twilyte//EN", ...events.flat(), "END:VCALENDAR"].join("\r\n");
+/* ---- Your places ----
+   Pro compares the Console's place with the saved ones, night by night. */
+const PLACES_FREE = 3, PLACES_PRO = 8;
+const kmApart = (a, b) => {
+  const p = a.lat * D2R, q = b.lat * D2R, dLo = (b.lon - a.lon) * D2R;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(Math.sin((q - p) / 2) ** 2 + Math.cos(p) * Math.cos(q) * Math.sin(dLo / 2) ** 2)));
+};
+// The place in hand first, then the saved ones that are somewhere else.
+function planPlaces(loc, saved) {
+  const out = [loc];
+  for (const s of saved || []) {
+    if (s && Number.isFinite(s.lat) && Number.isFinite(s.lon) && out.every(o => kmApart(o, s) >= 2)) out.push({ ...s, tz: knownTz(s.tz) });
+  }
+  return out.slice(0, PLACES_PRO + 1);
+}
+// The saved places, whatever storage holds: junk there took the page down.
+function savedList() {
+  try {
+    const a = JSON.parse(localStorage.getItem('tw_saved') || '[]');
+    return (Array.isArray(a) ? a : []).filter(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180)
+      .map(p => ({ ...p, name: typeof p.name === 'string' && p.name ? p.name : `${p.lat.toFixed(2)}°, ${p.lon.toFixed(2)}°` }));
+  } catch (e) { return []; }
+}
+const planKey = p => p.lat.toFixed(2) + '_' + p.lon.toFixed(2);
+// Two weeks for every place in one request: cloud and rain only.
+async function planFetch(places, get) {
+  const list = await fetchForecasts(places.map(p => ({ lat: p.lat.toFixed(2), lon: p.lon.toFixed(2) })), 'hourly=cloud_cover,cloud_cover_high,precipitation_probability&forecast_days=16', get), by = {};
+  places.forEach((p, i) => { if (list[i] && list[i].hourly) by[planKey(p)] = { utc_offset_seconds: list[i].utc_offset_seconds, hourly: list[i].hourly }; });
+  return by;
+}
+// The kept one (tw_plan: {t, by}): 'fresh' under three hours old and holding
+// every place, 'stale' up to a day old, else null.
+function planUse(c, places, nowMs) {
+  if (!c || typeof c.t !== 'number' || !c.by) return null;
+  const age = nowMs - c.t;
+  if (age < 0 || age >= 86400000) return null;
+  return age < 3 * 3600000 && places.every(p => c.by[planKey(p)]) ? 'fresh' : 'stale';
+}
+// Fetches and keeps the two weeks unless what's kept will do; one request at
+// a time, whoever asks. Resolves to what is kept, {t, by}.
+let planBusy = null;
+function planLoad(places) {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem('tw_plan') || 'null'); } catch (e) {}
+  if (planUse(c, places, Date.now()) === 'fresh') return Promise.resolve(c);
+  const key = places.map(planKey).join('|');
+  if (planBusy && planBusy.key === key) return planBusy.p;
+  const p = planFetch(places, u => fetch(u)).then(by => {
+    const got = { t: Date.now(), by };
+    try { localStorage.setItem('tw_plan', JSON.stringify(got)); } catch (e) {}
+    window.dispatchEvent(new Event('tw:plan'));
+    return got;
+  }).finally(() => { if (planBusy && planBusy.p === p) planBusy = null; });
+  planBusy = { key, p };
+  return p;
+}
+// The kept two weeks for a place, by the date of each evening, or {} when
+// it isn't one of the Console's places or there's no recent forecast.
+function keptScores(lat, lon, tz, nowMs) {
+  const out = {};
+  try {
+    const c = JSON.parse(localStorage.getItem('tw_plan') || 'null'), at = { lat, lon, tz };
+    if (typeof tz !== 'string' || !planUse(c, [at], nowMs) || !c.by[planKey(at)]) return out;
+    weekOutlook(c.by[planKey(at)], at, 0, nowMs, 14).forEach(n => { if (n.sum && n.sum.score != null) out[dateKey(n.mid - 6 * 3600000, tz)] = n.sum; });
+  } catch (e) {}
+  return out;
+}
+// The scores a widget may show for a place: from a forecast up to two days
+// old, for here or somewhere within 25 km (as the Console's own forecast
+// follows you a little), with when it was fetched; 0 when there is none.
+function widgetScores(loc, nowMs) {
+  const none = { scores: {}, scoredAt: 0 };
+  try {
+    const c = JSON.parse(localStorage.getItem('tw_plan') || 'null');
+    if (!c || typeof c.t !== 'number' || !c.by || nowMs < c.t || nowMs - c.t > 48 * 3600000) return none;
+    const near = Object.keys(c.by).map(k => { const [lat, lon] = k.split('_').map(Number); return { k, km: kmApart(loc, { lat, lon }) }; })
+      .filter(x => x.km <= 25).sort((a, b) => a.km - b.km)[0];
+    if (!near) return none;
+    const scores = {};
+    weekOutlook(c.by[near.k], loc, 0, nowMs, 14).forEach(n => { if (n.sum && n.sum.score != null) scores[dateKey(n.mid - 6 * 3600000, loc.tz)] = n.sum; });
+    return Object.keys(scores).length ? { scores, scoredAt: c.t } : none;
+  } catch (e) { return none; }
+}
+/* ---- Home Screen widgets (the apps only) ----
+   A widget can't run this page, so the page writes down the next two weeks,
+   words and colours included, and the widgets (TwilyteWidget.swift,
+   TwilyteWidgets.java) only pick the part for the hour. `stages`: from `t`,
+   the next stage is `next` at `at` (`time`), under the sky `sky` [top,
+   middle, horizon]. `nights`: each from `t`, the sunrise before it,
+   until the next. A score is good
+   for two days after its forecast (`until`); then the Moon and the dark
+   hours stand alone. */
+const WIDGET_DAYS = 14;
+function nativeWidget() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.TwilyteWidget || !c.getPlatform || !NATIVE_FILES.includes(c.getPlatform())) return null;
+  return c.Plugins.TwilyteWidget;
+}
+function widgetData({ loc, h24, locked, scores, scoredAt, nowMs }) {
+  const place = loc.name === 'Your location' ? 'Your sky' : spotName(loc);
+  if (locked) return { v: 1, locked: true, place, stages: [], nights: [] };
+  const time = t => dtf([], { timeZone: loc.tz, hour: 'numeric', minute: '2-digit', hourCycle: h24 ? 'h23' : 'h12' }).format(new Date(Math.round(t / 60000) * 60000));
+  const ev = scanCrossings(nowMs, nowMs + (WIDGET_DAYS + 1) * 86400000, loc.lat, loc.lon, sunAltitude, SUN_THR, 5).filter(e => e.t > nowMs);
+  const stages = [];
+  ev.forEach((e, i) => {
+    const from = i ? ev[i - 1].t : nowMs, c = skyColors(Math.max(-14, sunAltitude(new Date((from + e.t) / 2), loc.lat, loc.lon)));
+    stages.push({ t: Math.round(from), at: Math.round(e.t), next: twilightWord(e), time: time(e.t), sky: [c.s, c.m, c.h] });
+  });
+  const nights = [];
+  // From the night in progress, or the one to come.
+  let mid = localMidnight(loc.tz, nowMs), from = 0;
+  if (nowMs > mid + 12 * 3600000 || sunAltitude(new Date(nowMs), loc.lat, loc.lon) > -0.833) mid = localMidnight(loc.tz, mid + 36 * 3600000);
+  for (let i = 0; i < WIDGET_DAYS; i++) {
+    const n = nightSky(loc.lat, loc.lon, mid), eve = mid - 6 * 3600000, dark = longestSpan(n.dark), free = spanHours(n.moonless), lit = Math.round(n.illum * 100), sun = longestSpan(n.night);
+    const q = scores[dateKey(eve, loc.tz)];
+    nights.push({
+      t: Math.round(from), day: dtf([], { timeZone: loc.tz, weekday: 'short' }).format(new Date(eve)),
+      dark: dark ? `Dark ${time(dark[0])} to ${time(dark[1])}` : n.naut.length ? 'Never fully dark' : 'Twilight all night',
+      moon: !dark ? `Moon ${lit}% lit` : free >= spanHours(n.dark) - 0.1 ? 'No Moon while dark' : free < 0.1 ? `Moon up all night, ${lit}% lit` : `${durWords(Math.round(free * 4) / 4)} without the Moon`,
+      hours: Math.round(free * 10) / 10, illum: Math.round(n.illum * 100) / 100,
+      // Which limb is lit, as seen from here.
+      right: (moonElong(new Date(mid)) < 180) === (loc.lat >= 0),
+      ...(q ? { score: q.score, word: scoreRating(q.score), why: SCORE_SHORT[q.factor] || q.factor } : null)
+    });
+    from = sun ? sun[1] : n.t0 + 86400000;
+    mid = localMidnight(loc.tz, mid + 36 * 3600000);
+  }
+  return { v: 1, locked: false, place, until: (scoredAt || 0) + 48 * 3600000, end: stages.length ? stages[stages.length - 1].at : 0, stages, nights };
+}
+/* Keeps the widgets fed from whichever tab is open. It was the Console's
+   work, so someone who bought Pro on the Stars tab, and always opened there,
+   kept a locked widget. Written on opening, on coming back, each hour, and
+   when the place, the clock, Pro or the forecast changes; it fetches the
+   forecast itself when the kept one is over three hours old. */
+function WidgetFeed() {
+  const h24 = useH24(), locked = useLocked();
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!nativeWidget()) return;
+    const go = () => setTick(n => n + 1), seen = () => { if (!document.hidden) go(); };
+    ['tw:plan', 'tw:loc'].forEach(e => window.addEventListener(e, go));
+    document.addEventListener('visibilitychange', seen);
+    const id = setInterval(go, 3600000);
+    return () => { ['tw:plan', 'tw:loc'].forEach(e => window.removeEventListener(e, go)); document.removeEventListener('visibilitychange', seen); clearInterval(id); };
+  }, []);
+  useEffect(() => {
+    const W = nativeWidget();
+    if (!W) return;
+    const id = setTimeout(() => {
+      // Nothing saved is no place of theirs: Boston standing in isn't kept.
+      const loc = savedPlace(), t = Date.now();
+      if (!loc) return;
+      W.set({ json: JSON.stringify(widgetData({ loc, h24, locked, nowMs: t, ...(locked ? { scores: {}, scoredAt: 0 } : widgetScores(loc, t)) })) }).catch(() => {});
+      if (!locked) planLoad(planPlaces(loc, savedList())).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [h24, locked, tick]);
+  return null;
+}
+/* The best place and night of the first week. A clear night is worth more
+   under a darker sky, so each score is weighed by the place's Bortle class:
+   whole at 1, about half at 9. Nothing under "Fair" is a pick. The first row
+   is where you are: somewhere else has to be better by more than a forecast
+   can be trusted to tell (a twentieth) before it's worth the drive. */
+const skyWorth = (score, bortle) => score * (1 - 0.06 * ((bortle || 5) - 1));
+function bestOuting(rows, nights = 7) {
+  const all = [];
+  rows.forEach(r => r.nights.slice(0, nights).forEach(n => {
+    if (n.sum && n.sum.score >= 40) all.push({ v: skyWorth(n.sum.score, r.bortle), row: r, night: n });
+  }));
+  // The best; of equals, the earliest, whose forecast is surer.
+  const most = list => Math.max(...list.map(x => x.v)), home = all.filter(x => x.row === rows[0]);
+  const pool = home.length && most(home) >= most(all) * 0.95 ? home : all, top = most(pool);
+  return pool.filter(x => x.v > top - 0.01).reduce((a, x) => (!a || x.night.i < a.night.i || (x.night.i === a.night.i && x.v > a.v) ? x : a), null);
 }
 /* What a clear-and-dark score means, in words (2026-09-29: the owner found a
    bare "1" meant nothing to anyone). The score is out of 100 for the best
@@ -4525,62 +4953,208 @@ function ClearAlerts({ loc, h24 }) {
   };
   return React.createElement(AlertsRow, { support, on, busy, msg, h24, place: !loc.name ? "this place" : loc.name === "Your location" ? "where you are" : loc.name.split(",")[0], onToggle });
 }
-// Pro multi-night planner: the next 7 nights ranked by their clear-and-dark
-// score, with the pick of the week flagged. Hidden when Pro is off, or while
-// the first forecast is on its way. `stale` says a saved forecast's age (and
-// place); `none` is said in the list's place when there is no forecast at
-// all (offline review, v164: the section just vanished).
-function weekPlannerEl(nights, loc, h24, pro, stale, none) {
+// Pro multi-night planner: the nights ahead ranked by their clear-and-dark
+// score, with the pick of the first week flagged; the second week is folded,
+// and said to be a rough look. Nothing while the first forecast is on its
+// way. `stale` says a saved forecast's age (and place); `none` is said in
+// the list's place when there is no forecast at all (offline review, v164:
+// the section just vanished). `more`: `open` (the night opened, its `i`),
+// `onOpen`, `detail` (what an opened night shows) and `places` (the
+// comparison under the list), and before Pro is bought `lock`, what stands
+// after the nights that are free, and `lockedDays`, which nights are behind it.
+// Hook-free, so a test can render it.
+function weekPlannerEl(nights, loc, h24, pro, stale, none, more = {}) {
   if (!pro) return null;
   const scored = (nights || []).filter(n => n.sum && n.sum.score != null);
-  if (!none && !scored.length) return null;
+  if (!none && !scored.length && !more.lock) return null;
   const fmtH = t => dtf([], { timeZone: loc.tz, hour: "numeric", hourCycle: h24 ? "h23" : "h12" }).format(new Date(t));
-  let pick = scored[0];
-  scored.forEach(n => { if (n.sum.score > pick.sum.score) pick = n; });
-  const dayLabel = n => n.i === 0 ? "Tonight" : dtf([], { timeZone: loc.tz, weekday: "long" }).format(new Date(n.mid - 6 * 3600000));
+  // The same rule as the verdict's.
+  const top = list => { const b = bestOuting([{ nights: list }], 14); return b && b.night; };
+  const first = (nights || []).slice(0, 7), later = (nights || []).slice(7).filter(n => n.covered !== false);
+  // Two nights are no contest: nothing is "best" before the lock.
+  const pick = more.lock ? null : top(first), laterPick = top(later);
+  const dayLabel = n => n.i === 0 ? "Tonight" : dtf([], n.i < 7 ? { timeZone: loc.tz, weekday: "long" } : { timeZone: loc.tz, weekday: "short", day: "numeric", month: "short" }).format(new Date(n.mid - 6 * 3600000));
   const say = (text, size, color) => React.createElement("p", { style: { margin: "0 0 6px", fontFamily: "var(--font-ui)", fontSize: size, color, maxWidth: "52ch" } }, text);
+  const row = (n, idx, best) => {
+    const ok = n.sum && n.sum.score != null;
+    const isPick = ok && n === best && best.sum.score >= 40;
+    const isOpen = more.open === n.i;
+    // The day and score columns widen with larger text (--ts), and the
+    // words drop to their own line once the row runs out of room:
+    // "Wednesday" ran into its score at 150%.
+    const cells = [
+      React.createElement("span", { key: "d", style: { width: `calc(${n.i < 7 ? 76 : 92}px * var(--ts, 1))`, flexShrink: 0, fontWeight: 550, color: isPick ? C.brass : C.ink } }, dayLabel(n)),
+      React.createElement("span", {
+        key: "s", style: { width: "calc(38px * var(--ts, 1))", flexShrink: 0, color: isPick ? C.brass : C.inkDim, fontVariantNumeric: "tabular-nums" }
+      }, ok ? String(n.sum.score) : "—"),
+      React.createElement("span", { key: "w", style: { flex: "1 1 calc(80px * var(--ts, 1) * var(--ts, 1))", minWidth: 0, color: isPick ? C.ink : C.inkDim, fontVariantNumeric: "tabular-nums" } },
+        ok ? `${scoreRating(n.sum.score)} · ${n.sum.score >= 40 ? fmtH(n.sum.bestMs) + "–" + fmtH(n.sum.endMs) + " · " : ""}${SCORE_SHORT[n.sum.factor] || n.sum.factor}` : n.covered === false ? "no forecast yet" : "no dark window"),
+      isPick && React.createElement("span", { key: "p", style: { flexShrink: 0, fontSize: 11.5, fontWeight: 550, color: C.brass } }, React.createElement("span", { "aria-hidden": "true" }, "◆ "), more.compared ? "best here" : "best")
+    ];
+    const line = { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 12px", fontFamily: "var(--font-ui)", fontSize: 13 };
+    const rule = idx === 0 ? "none" : "1px solid rgba(255,255,255,.035)";
+    if (!more.onOpen) return React.createElement("div", { key: n.i, style: { ...line, padding: "9px 0", borderTop: rule } }, cells);
+    return React.createElement("div", { key: n.i, style: { borderTop: rule } },
+      React.createElement("button", {
+        type: "button", onClick: () => more.onOpen(isOpen ? null : n.i), "aria-expanded": isOpen,
+        style: { display: "flex", width: "100%", alignItems: "baseline", gap: 10, minHeight: 44, padding: "11px 0", background: "none", border: "none", textAlign: "left", cursor: "pointer", color: "inherit" }
+      },
+        React.createElement("span", { style: { ...line, flex: "1 1 auto", minWidth: 0 } }, cells),
+        React.createElement("svg", { "aria-hidden": "true", width: 11, height: 11, viewBox: "0 0 14 14", style: { flexShrink: 0, color: C.inkFaint, transform: isOpen ? "rotate(180deg)" : "none" } },
+          React.createElement("path", { d: "M2.5 5l4.5 4.5L11.5 5", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" }))),
+      isOpen && more.detail);
+  };
   return React.createElement("div", {
     style: { maxWidth: 1080, margin: "0 auto", borderTop: `1px solid ${C.line}`, padding: "15px 0 20px" }
   },
     React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", marginBottom: 6 } },
-      React.createElement("h2", { style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "The week ahead"),
-      proShown() && React.createElement("span", { style: { fontFamily: "var(--font-ui)", fontSize: 9, letterSpacing: "0.1em", color: C.brass, border: `1px solid var(--btn-border)`, padding: "1px 6px", borderRadius: 4, fontWeight: 600 } }, "PRO"),
-      proShown() === 'preview' && React.createElement("span", { style: { fontFamily: "var(--font-ui)", fontSize: 10.5, color: C.inkFaint } }, "free preview"),
+      React.createElement("h2", { id: "see-nights", style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "The nights ahead"),
+      React.createElement(ProTag),
       !none && React.createElement("span", { style: { marginLeft: "auto", fontFamily: "var(--font-ui)", fontSize: 12.5, color: C.inkDim } }, "scores out of 100")
     ),
     none ? say(none, 13, C.inkDim) : stale && say(`${stale[0].toUpperCase()}${stale.slice(1)}.`, 11.5, C.inkFaint),
-    !none && React.createElement("div", null,
-      nights.map((n, idx) => {
-        const ok = n.sum && n.sum.score != null;
-        const isPick = ok && n === pick && pick.sum.score >= 40;
-        // The day and score columns widen with larger text (--ts), and the
-        // words drop to their own line once the row runs out of room:
-        // "Wednesday" ran into its score at 150%.
-        return React.createElement("div", {
-          key: n.i,
-          style: {
-            display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "2px 12px", padding: "9px 0",
-            borderTop: idx === 0 ? "none" : "1px solid rgba(255,255,255,.035)"
-          }
-        },
-          React.createElement("div", { style: { width: "calc(76px * var(--ts, 1))", flexShrink: 0, fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: isPick ? C.brass : C.ink } }, dayLabel(n)),
-          React.createElement("div", {
-            style: { width: "calc(38px * var(--ts, 1))", flexShrink: 0, fontFamily: "var(--font-ui)", fontSize: 13, color: isPick ? C.brass : C.inkDim, fontVariantNumeric: "tabular-nums" }
-          }, ok ? String(n.sum.score) : "—"),
-          React.createElement("div", { style: { flex: "1 1 calc(80px * var(--ts, 1) * var(--ts, 1))", minWidth: 0, fontFamily: "var(--font-ui)", fontSize: 13, color: isPick ? C.ink : C.inkDim, fontVariantNumeric: "tabular-nums" } },
-            ok ? `${scoreRating(n.sum.score)} · ${n.sum.score >= 40 ? fmtH(n.sum.bestMs) + "–" + fmtH(n.sum.bestMs + 2 * 3600000) + " · " : ""}${SCORE_SHORT[n.sum.factor] || n.sum.factor}` : "no dark window"),
-          isPick && React.createElement("span", { style: { flexShrink: 0, fontFamily: "var(--font-ui)", fontSize: 11.5, fontWeight: 550, color: C.brass } }, React.createElement("span", { "aria-hidden": "true" }, "◆ "), "finest")
-        );
-      })
-    ),
-    // Open-Meteo's data is CC BY 4.0, and it asks for a credit beside the
-    // place its data is shown (its README, 2026-11-04): the footer named it
-    // only for the place search.
-    !none && React.createElement("p", { style: { margin: "8px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint } },
-      "Cloud forecast by ",
-      React.createElement("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener noreferrer", style: { color: "inherit" } }, "Open-Meteo.com"),
-      " (CC BY 4.0).")
+    !none && more.verdict && React.createElement("p", { style: { margin: "2px 0 8px", fontFamily: "var(--font-ui)", fontSize: 15, lineHeight: 1.5, color: C.ink, maxWidth: "52ch" } }, more.verdict),
+    !none && React.createElement("div", null, first.map((n, i) => row(n, i, pick))),
+    !none && later.length > 0 && React.createElement("details", { style: { borderTop: "1px solid rgba(255,255,255,.035)", padding: "14px 0 6px" } },
+      React.createElement("summary", { style: { cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: C.inkDim } },
+        later.length < 5 ? "The nights after" : "The week after",
+        later.some(n => n.sum && n.sum.score != null) && React.createElement("span", { style: { fontWeight: 400, color: C.inkFaint } }, laterPick ? ` · best so far ${dayLabel(laterPick)}, ${laterPick.sum.score}` : " · nothing clear and dark so far")),
+      React.createElement("div", { style: { paddingTop: 12 } }, say("A cloud forecast this far out is a rough first look: use it to pencil a night in, and check again nearer the time.", 12.5, C.inkFaint)),
+      later.map((n, i) => row(n, i, laterPick))),
+    more.lock && React.createElement("div", { style: { borderTop: "1px solid rgba(255,255,255,.035)", padding: "12px 0 4px" } },
+      more.lockedDays && React.createElement("div", { style: { fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: C.ink, marginBottom: 6 } }, more.lockedDays),
+      more.lock),
+    !none && more.places,
+    !none && !more.compared && scored.length > 0 && React.createElement("p", { style: { margin: "10px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint } }, "Scores judge the cloud and the Moon, not the town lights."),
+    !none && scored.length > 0 && React.createElement("p", { style: { margin: "12px 0 0", fontFamily: "var(--font-ui)", fontSize: 11.5, color: C.inkFaint, maxWidth: "60ch" } }, ...forecastCredit())
   );
+}
+// What a saved spot is called: a device fix saved from the Console is only
+// "Your location", which says nothing in a list of places.
+const spotName = p => placeName(p).split(",")[0];
+// What else is up on a night: the planets and the Milky Way's centre at
+// their best, and a meteor shower at its peak.
+function nightSights(lat, lon, mid, fmt) {
+  const list = planTargets().filter(t => t.kind === 'planet' || t.kind === 'core').map(t => ({ t, n: targetNight(t, lat, lon, mid) }))
+    .filter(x => x.n.best && spanHours(x.n.clear) >= (needOf(x.t).least || 0.5)).sort((a, b) => a.n.best.t - b.n.best.t)
+    .map(x => `${targetThe(x.t)} at ${fmt(x.n.best.t)}`);
+  const sh = METEOR_SHOWERS.find(x => Math.abs(showerPeakMs(x, mid) - mid) < 12 * 3600000);
+  const and = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  return [list.length ? `At their best: ${and(list)}.` : null, sh ? `The ${sh[0]} peak this night.` : null].filter(Boolean).join(' ') || null;
+}
+/* The planner's one answer: the best night of the first week and, with more
+   than one place, where to spend it. */
+function outingWords(rows, tz) {
+  if (!rows.length || !rows[0].nights.some(n => n.sum && n.sum.score != null)) return null;
+  const best = bestOuting(rows), here = rows[0], many = rows.length > 1;
+  if (!best) return many ? "No clear, dark night at any of your places this week." : "No clear, dark night here this week.";
+  const day = best.night.i === 0 ? "tonight" : dtf([], { timeZone: tz, weekday: "long" }).format(new Date(best.night.mid - 6 * 3600000));
+  const under = r => (r.bortle ? ` under a Bortle ${r.bortle} sky` : "");
+  if (!many) return `The best night this week is ${day}, ${best.night.sum.score} out of 100` + (here.bortle >= 7 ? `. Town lights will still hide all but the brighter stars.` : ".");
+  const same = here.nights[best.night.i];
+  return `The best night out this week is ${day}, ${best.row === here ? "right here" : "at " + spotName(best.row.place)}: ${best.night.sum.score} out of 100${under(best.row)}.` +
+    (best.row !== here && same && same.sum && same.sum.score != null ? ` ${spotName(here.place)} scores ${same.sum.score} that night${here.bortle > best.row.bortle ? `, ${same.sum.score < best.night.sum.score ? "and" : "but"} under a brighter sky, Bortle ${here.bortle}` : ""}.` : "");
+}
+/* The first week at each place, side by side, and the one to go to.
+   `rows`: [{place, bortle, nights}], the Console's own place first. Hook-free. */
+function PlacesWeek({ rows, tz, onPick, onAdd, full }) {
+  const ui = { fontFamily: "var(--font-ui)" };
+  const head = React.createElement("h3", { style: { ...ui, margin: "0 0 6px", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "Your places");
+  const add = React.createElement("button", { type: "button", onClick: onAdd, className: "rtbtn", style: { marginTop: 12 } }, "Add a place");
+  const box = { borderTop: "1px solid rgba(255,255,255,.035)", padding: "16px 0 4px" };
+  const p = (text, color) => React.createElement("p", { style: { ...ui, margin: 0, fontSize: 13, lineHeight: 1.5, color: color || C.inkDim, maxWidth: "52ch" } }, text);
+  if (rows.length < 2) return React.createElement("div", { style: box }, head,
+    p("Save the spots you’d drive to, and Twilyte compares them night by night and picks where to go."), add);
+  const best = bestOuting(rows);
+  const days = rows[0].nights.slice(0, 7);
+  const wd = (n, w) => dtf([], { timeZone: tz, weekday: w }).format(new Date(n.mid - 6 * 3600000));
+  const here = rows[0];
+  const cell = { ...ui, width: "14.28%", padding: "2px 0 10px", textAlign: "left", fontSize: "min(calc(13.5px * var(--ts, 1)), 4.2vw)", fontVariantNumeric: "tabular-nums", fontWeight: 450 };
+  return React.createElement("div", { style: box }, head,
+    React.createElement("table", { style: { width: "100%", maxWidth: 640, borderCollapse: "collapse", tableLayout: "fixed", marginTop: 12 } },
+      React.createElement("caption", { className: "sr-only" }, "Each place’s score for the next seven nights"),
+      React.createElement("thead", null, React.createElement("tr", null, days.map(n => React.createElement("th", { key: n.i, scope: "col", style: { ...cell, padding: "0 0 4px", fontSize: 11, color: C.inkFaint } }, wd(n, "short"))))),
+      rows.map((r, k) => React.createElement("tbody", { key: k },
+        React.createElement("tr", null, React.createElement("th", { colSpan: 7, scope: "rowgroup", style: { ...ui, textAlign: "left", fontWeight: 400, fontSize: 12.5, color: C.inkDim, padding: "9px 0 0", borderTop: "1px solid rgba(255,255,255,.035)" } },
+          k === 0 ? React.createElement("span", { style: { color: C.ink, fontWeight: 550 } }, spotName(r.place))
+            : React.createElement("button", { type: "button", onClick: () => onPick(r.place), className: "tw-hit", style: { background: "none", border: "none", padding: 0, cursor: "pointer", ...ui, fontSize: 12.5, fontWeight: 550, color: "var(--accent-hi)" } }, spotName(r.place)),
+          (r.bortle ? ` · Bortle ${r.bortle}` : "") + (k ? ` · ${Math.round(kmApart(here.place, r.place))} km away` : " · showing now"))),
+        React.createElement("tr", null, days.map((d, i) => {
+          const n = r.nights[i], ok = n && n.sum && n.sum.score != null, hit = best && n === best.night;
+          return React.createElement("td", { key: i, style: { ...cell, color: hit ? C.brassHi : ok && n.sum.score >= 60 ? C.ink : C.inkFaint, fontWeight: hit ? 650 : 450 } },
+            React.createElement("span", { style: { display: "inline-block", minWidth: 20, borderBottom: hit ? "2px solid var(--accent)" : "2px solid transparent" } }, ok ? n.sum.score : "–"),
+            hit && React.createElement("span", { className: "sr-only" }, ", the best"));
+        }))))),
+    React.createElement("p", { style: { ...ui, margin: "2px 0 0", fontSize: 11.5, color: C.inkFaint, maxWidth: "60ch" } }, "Scores judge the cloud and the Moon. The pick also weighs how dark each place is, so a fair night far from town can beat a clear one in it."),
+    full ? React.createElement("p", { style: { ...ui, margin: "8px 0 0", fontSize: 11.5, color: C.inkFaint } }, `That’s all ${PLACES_PRO} places; saving another replaces the oldest.`) : add);
+}
+/* The planner on the Console: fetches two weeks for this place and the
+   saved ones (one request, kept three hours), and until that arrives or
+   when it can't, shows the week the Console already has (`wx`). */
+const NIGHTS_FREE = 2;
+// Before Pro is bought (`locked`): tonight and tomorrow whole, from the
+// Console's own forecast, then what the rest would be (owner, 2026-12-22: a
+// new person should see the thing they'd be paying for).
+function NightPlanner({ loc, saved, now, h24, bortle, wx, stale, none, onPick, onAdd, locked }) {
+  const places = useMemo(() => locked ? [loc] : planPlaces(loc, saved), [loc, saved, locked]);
+  const key = places.map(planKey).join('|'), hour = Math.floor(now / 3600000);
+  const [plan, setPlan] = useState(() => { try { return JSON.parse(localStorage.getItem('tw_plan') || 'null'); } catch (e) { return null; } });
+  const [classes, setClasses] = useState({});
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    if (locked || planUse(plan, places, Date.now()) === 'fresh') return;
+    let live = true;
+    planLoad(places).then(c => { if (live) setPlan(c); }, () => {});
+    return () => { live = false; };
+  }, [key, hour, locked]);
+  useEffect(() => {
+    let live = true;
+    places.slice(1).forEach(p => {
+      if (classes[planKey(p)]) return;
+      placeBortle(p.lat, p.lon).then(r => { if (live) setClasses(c => ({ ...c, [planKey(p)]: r.b })); }).catch(() => {});
+    });
+    return () => { live = false; };
+  }, [key]);
+  useEffect(() => setOpen(null), [key]);
+  // The Console's clock only ticks each minute, so a forecast can be newer.
+  const use = locked ? null : planUse(plan, places, Math.max(now, plan ? plan.t || 0 : 0)), by = use ? plan.by : {};
+  // Scored apart from the Bortle classes, which arrive one by one.
+  const scored = useMemo(() => places.map((p, i) => {
+    const w = by[planKey(p)] || (i === 0 ? wx : null);
+    return { place: p, wx: w, nights: weekOutlook(w, p, 0, now, by[planKey(p)] ? (i ? 7 : 14) : 7) };
+  }), [key, plan, use, wx, hour]);
+  const rows = useMemo(() => scored.map((r, i) => ({ ...r, bortle: i === 0 ? bortle : classes[planKey(r.place)] || 0 })), [scored, classes, bortle]);
+  const nights = rows[0].nights, mine = !!by[planKey(loc)];
+  const n = open === null ? null : nights.find(x => x.i === open);
+  const sky = useMemo(() => n ? nightSky(loc.lat, loc.lon, n.mid) : null, [n && n.mid, key]);
+  const fmt = t => fmtT(t, loc.tz);
+  const sights = useMemo(() => n ? nightSights(loc.lat, loc.lon, n.mid, fmt) : null, [n && n.mid, key, h24]);
+  let detail = null;
+  if (n && sky) {
+    const span = longestSpan(sky.moonless) && spanHours(sky.moonless) >= 0.5 ? longestSpan(sky.moonless) : longestSpan(sky.dark) || longestSpan(sky.naut);
+    const cloud = cloudWords(rows[0].wx, longestSpan(sky.dark) || longestSpan(sky.naut));
+    const others = rows.slice(1).map(r => ({ r, q: r.nights[n.i] })).filter(x => x.q && x.q.sum).sort((a, b) => skyWorth(b.q.sum.score, b.r.bortle) - skyWorth(a.q.sum.score, a.r.bortle));
+    const text = [nightWords(sky, fmt), cloud, sights, others.length ? `Elsewhere: ${others.slice(0, 3).map(x => `${spotName(x.r.place)} ${x.q.sum.score}`).join(', ')}.` : null];
+    detail = React.createElement("div", { style: { padding: "0 0 16px", fontFamily: "var(--font-ui)" } },
+      text.filter(Boolean).map((t, i) => React.createElement("p", { key: i, style: { margin: "0 0 4px", fontSize: 13, lineHeight: 1.5, color: C.inkDim, maxWidth: "60ch" } }, t)),
+      span && React.createElement("button", {
+        type: "button", className: "rtbtn", style: { marginTop: 8 },
+        onClick: () => saveFile("stargazing.ics", calendarOf([nightICS({ id: "night", title: loc.name === "Your location" ? "Stargazing" : "Stargazing at " + loc.name, start: span[0], end: span[1], lines: [nightWords(sky, fmt), cloud, sights].filter(Boolean) }, Date.now())]), "text/calendar")
+      }, "Add this night to calendar"));
+  }
+  const age = mine && use === 'stale' && now - plan.t >= 3 * 3600000 ? staleNote(plan.t, now) : mine ? null : stale;
+  if (locked) {
+    const day = k => dtf([], { timeZone: loc.tz, weekday: "long" }).format(new Date(nights[k].mid - 6 * 3600000));
+    return weekPlannerEl(nights.slice(0, NIGHTS_FREE), loc, h24, true, wx ? stale : null, wx ? null : none, {
+      open, onOpen: setOpen, detail,
+      lockedDays: nights.length > NIGHTS_FREE ? `${day(NIGHTS_FREE)} and beyond` : null,
+      lock: React.createElement(ProLock, { part: "nights" })
+    });
+  }
+  return weekPlannerEl(nights, loc, h24, true, age, mine || wx ? null : none, {
+    open, onOpen: setOpen, detail, compared: rows.length > 1, verdict: outingWords(rows, loc.tz),
+    places: React.createElement(PlacesWeek, { rows: rows.filter((r, i) => i === 0 || r.nights.length), tz: loc.tz, onPick, onAdd, full: places.length > PLACES_PRO })
+  });
 }
 /* The twilight-band legend: three fixed bands, no state, no props, and the
    only thing it reads from the app is the design tokens. It sat inline in
@@ -5370,6 +5944,125 @@ function inertOutside(el) {
   }
   return () => done.forEach(s => { s.inert = false; });
 }
+/* ---- Twilyte Pro: what's in it, the mark, the lock and the sheet ----
+   The rule (docs/monetization.md): everything for tonight, here, is free;
+   Pro is planning ahead, plus the navigator's tools. A locked part is never
+   hidden: it keeps its heading with a "Pro" mark, says in one line what it
+   does, and has one Unlock button, which opens the one sheet. */
+const PRO_PARTS = [
+  ['nights', 'The nights ahead', 'Every night the forecast reaches, ranked for clear, dark skies, and which of your saved places to be at.'],
+  ['month', 'The month planner', 'Every night of a month at a glance: when it’s dark, when the Moon is out of the way, and when the Milky Way is up.'],
+  ['target', 'Plan a night', 'Pick a planet, a galaxy, a meteor shower or the Milky Way, and see its best nights and hours in the months ahead.'],
+  ['widgets', 'Home Screen widgets', 'The next twilight, tonight’s verdict and the week ahead, without opening the app.'],
+  ['time', 'Time travel in Sky View', 'Slide the sky a day either way to see where everything will be.'],
+  ['moon', 'A month at once', 'The Moon’s calendar, and a whole month of twilight for your calendar or a spreadsheet.'],
+  ['nav', 'For navigators', 'Sight reduction and the three-star fix, the sextant window, and Aim Assist.']
+];
+let proAsked = null; // asked for before the app was there to hear it
+function openPro(part) { proAsked = part || ''; window.dispatchEvent(new CustomEvent('tw:pro', { detail: proAsked })); }
+// The Pro badge beside a heading: where the store sells it, and on the website,
+// where it is a free preview; nothing in an app that sells nothing.
+function ProTag() {
+  const shown = proShown();
+  if (!shown) return null;
+  return React.createElement("span", { style: { display: "inline-flex", alignItems: "baseline", gap: 8, whiteSpace: "nowrap", fontWeight: 400, letterSpacing: 0, textTransform: "none" } },
+    React.createElement("span", { style: { fontFamily: "var(--font-ui)", fontSize: 9, letterSpacing: "0.1em", color: C.brass, border: "1px solid var(--btn-border)", padding: "1px 6px", borderRadius: 4, fontWeight: 600 } }, "PRO"),
+    shown === 'preview' && React.createElement("span", { style: { fontFamily: "var(--font-ui)", fontSize: 11, color: C.inkFaint } }, "free preview"));
+}
+// What stands in a locked part's place. `heading`: its title, where the
+// part isn't inside a fold that already has one.
+function ProLock({ part, heading }) {
+  const [, name, line] = PRO_PARTS.find(p => p[0] === part);
+  return React.createElement("div", { style: { padding: heading ? 0 : "12px 0 6px" } },
+    heading && React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, marginBottom: 8 } },
+      React.createElement("h2", { id: "see-" + part, style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, heading),
+      React.createElement(ProTag)),
+    React.createElement("p", { style: { margin: "0 0 12px", fontFamily: "var(--font-ui)", fontSize: 13.5, lineHeight: 1.5, color: C.inkDim, maxWidth: "52ch" } }, line),
+    React.createElement("button", {
+      type: "button", onClick: () => openPro(part), "aria-label": `Unlock with Pro: ${name}`, className: "tw-hit",
+      style: { fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 600, padding: "9px 16px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(var(--accent-rgb),.4)", background: "var(--btn-fill)", color: "var(--accent-hi)" }
+    }, "Unlock with Pro"));
+}
+// Buying and restoring, for the sheet and for Settings.
+function usePurchase() {
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const run = async (kind, work) => {
+    if (busy) return;
+    setBusy(kind); setMsg("");
+    try { setMsg(await work()); } catch (e) { setMsg(purchaseWords(e, storeName())); }
+    setBusy("");
+  };
+  return {
+    busy, msg,
+    buy: () => run("buy", async () => (await rcPurchasePro()) ? "Pro is yours. Clear skies." : "The purchase didn’t complete."),
+    restore: () => run("restore", async () => (await rcRestorePro()) ? (rcEarly ? "Pro restored: you had Twilyte before it went on sale." : "Pro restored.") : "No earlier purchase found on this account.")
+  };
+}
+// The one place Pro is described and bought. `part`: what was tapped, shown
+// first. Above everything, Sky View included, whose own Escape and Tab must
+// not hear the keys meant for this.
+function ProSheet({ part, onClose }) {
+  const pro = usePro();
+  const { busy, msg, buy, restore } = usePurchase();
+  const [offer, setOffer] = useState(null); // null loading, false unreachable
+  const [tries, setTries] = useState(0);
+  const ref = useRef(null), closeRef = useRef(null);
+  useEffect(() => {
+    let live = true;
+    setOffer(null);
+    rcOffer().then(o => { if (live) setOffer({ price: o.price }); }, () => { if (live) setOffer(false); });
+    return () => { live = false; };
+  }, [tries]);
+  useEffect(() => {
+    const before = document.activeElement;
+    const free = ref.current ? inertOutside(ref.current) : () => {};
+    if (closeRef.current) closeRef.current.focus();
+    const onKey = e => {
+      if (e.key !== 'Escape' && e.key !== 'Tab') return;
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+      const f = ref.current ? [...ref.current.querySelectorAll('button, [href]')].filter(el => !el.disabled) : [];
+      if (!f.length) return;
+      const at = f.indexOf(document.activeElement);
+      if (e.shiftKey ? at <= 0 : at === f.length - 1 || at < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true); free();
+      const back = before && before.isConnected && before !== document.body ? before : document.querySelector('header button[aria-label="Settings"]');
+      if (back) back.focus();
+    };
+  }, []);
+  const parts = [...PRO_PARTS.filter(p => p[0] === part), ...PRO_PARTS.filter(p => p[0] !== part)];
+  const link = { background: "none", border: "none", padding: "10px 4px", cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 13, color: C.inkDim, textDecoration: "underline", textUnderlineOffset: "3px" };
+  const note = { margin: 0, fontFamily: "var(--font-ui)", fontSize: 13, lineHeight: 1.5, color: C.inkDim };
+  return ReactDOM.createPortal(React.createElement("div", {
+    ref, role: "dialog", "aria-modal": "true", "aria-labelledby": "tw-pro-title", "data-noswipe": "",
+    style: { position: "fixed", inset: 0, zIndex: 1100, overflowY: "auto", WebkitOverflowScrolling: "touch", background: "var(--bg)", color: C.ink }
+  },
+    React.createElement("div", { style: { minHeight: "100%", boxSizing: "border-box", maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", padding: "max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left))" } },
+      React.createElement("div", { style: { display: "flex", justifyContent: "flex-end" } },
+        React.createElement("button", { ref: closeRef, type: "button", onClick: onClose, "aria-label": "Close", style: { width: 44, height: 44, marginRight: -14, border: "none", background: "none", color: C.inkDim, fontSize: 18, cursor: "pointer" } }, "✕")),
+      React.createElement("h1", { id: "tw-pro-title", style: { margin: "0 0 8px", fontFamily: "var(--font-display)", fontSize: "clamp(34px, 9vw, 44px)", fontWeight: 600, lineHeight: 1.05 } }, "Twilyte Pro"),
+      React.createElement("p", { style: { ...note, fontSize: 15, marginBottom: 10 } }, pro ? "You have all of it:" : "Plan ahead, not just for tonight. One payment, yours to keep: no subscription, no ads."),
+      React.createElement("ul", { style: { listStyle: "none", margin: "6px 0 18px", padding: 0, flex: "1 0 auto" } },
+        parts.map(([id, name, line], i) => React.createElement("li", { key: id, style: { padding: "11px 0", borderTop: i ? "1px solid var(--line)" : "none" } },
+          React.createElement("div", { style: { fontFamily: "var(--font-ui)", fontSize: 14.5, fontWeight: 600, color: id === part ? C.brassHi : C.ink } }, name),
+          React.createElement("div", { style: { ...note, marginTop: 2 } }, line)))),
+      // At the foot, in reach while the list scrolls.
+      React.createElement("div", { style: { position: "sticky", bottom: 0, background: "var(--bg)", borderTop: "1px solid var(--line)", padding: "14px 0 max(6px, env(safe-area-inset-bottom))", textAlign: "center" } },
+        React.createElement("div", { role: "status" }, msg ? React.createElement("p", { style: { ...note, color: C.ink, marginBottom: 10 } }, msg)
+          : !pro && offer === false && React.createElement("p", { style: { ...note, marginBottom: 10 } }, `${storeName()} can’t be reached just now, so there’s no price to show.`)),
+        React.createElement("button", {
+          type: "button", disabled: !pro && (!!busy || offer === null),
+          onClick: pro ? onClose : offer === false ? () => setTries(n => n + 1) : buy,
+          style: { width: "100%", minHeight: 50, borderRadius: 12, border: "none", cursor: "pointer", background: "var(--accent)", color: "var(--on-accent)", fontFamily: "var(--font-ui)", fontSize: 16, fontWeight: 650, opacity: !pro && (busy || offer === null) ? 0.6 : 1 }
+        }, pro ? "Done" : busy === "buy" ? "Waiting for the store…" : offer === false ? "Try again" : offer === null ? "Checking the price…" : offer.price ? `Unlock for ${offer.price}` : "Unlock"),
+        !pro && React.createElement("button", { type: "button", onClick: restore, disabled: !!busy, style: link }, busy === "restore" ? "Restoring…" : "Restore purchases"),
+        !pro && React.createElement("a", { href: "/privacy.html", style: { ...link, display: "inline-block" } }, "Privacy")))
+  ), document.body);
+}
 // `standIn`: the stand-in's name once it's known there's no fix; then
 // choosing a place is the way in, and the stand-in's sky the way past.
 function WelcomeSky({ o, line, onDone, standIn }) {
@@ -5747,9 +6440,26 @@ function HorizonHero({ loc, now, live, glance, bortle, header, panel, intro, loc
   );
 }
 /* Place search, shared by the Console and the Ephemeris: Open-Meteo's
-   geocoder (keyless, CORS, already in connect-src). Resolves to a list of
-   { label, name, lat, lon, tz }; throws on a failed request. */
-function geocodePlaces(q, fetchFn = fetch) {
+   geocoder (keyless, CORS, already in connect-src), or in the iPhone app
+   Apple's (TwilytePlaces, PlaceSearch.swift), for the forecast's reason.
+   Resolves to a list of { label, name, lat, lon, tz }; throws on a failed
+   request. */
+function nativePlaces() {
+  const c = typeof window !== 'undefined' && window.Capacitor;
+  if (!c || !c.Plugins || !c.Plugins.TwilytePlaces || !c.getPlatform || c.getPlatform() !== 'ios') return null;
+  return c.Plugins.TwilytePlaces;
+}
+function geocodePlaces(q, fetchFn = fetch, P = nativePlaces()) {
+  if (P) return P.search({ query: q }).then(d => {
+    const seen = new Set();
+    return ((d && d.places) || []).filter(p => p && p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon)).map(p => ({
+      label: [p.name, p.admin, p.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", "),
+      name: p.name + (p.code ? ", " + p.code : ""),
+      lat: p.lat,
+      lon: p.lon,
+      tz: knownTz(p.tz)
+    })).filter(p => !seen.has(p.label) && seen.add(p.label));
+  });
   return fetchFn("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(q) + "&count=8&language=en&format=json")
     .then(r => { if (!r.ok) throw new Error("bad"); return r.json(); })
     .then(d => (d.results || []).map(p => ({
@@ -5811,6 +6521,7 @@ function RealtimeTwilight({ redMode } = {}) {
   const bortle = useBortle();
   const bortleMode = useBortleMode();
   const pro = usePro();
+  const locked = useLocked();
   // Where the Console's place came from when it opened.
   const startPlace = () => {
     try {
@@ -5830,7 +6541,7 @@ function RealtimeTwilight({ redMode } = {}) {
   const [pickerOpen, setPickerOpen] = useState(false);
   // First visit only, and only when arriving on the Console itself.
   const [intro, setIntro] = useState(() => {
-    try { return !localStorage.getItem('tw_welcomed') && !new URLSearchParams(window.location.search).get('tab'); } catch (e) { return false; }
+    try { return !localStorage.getItem('tw_welcomed') && !new URLSearchParams(window.location.search).get('tab') && !seePart(window.location.search); } catch (e) { return false; }
   });
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -5852,9 +6563,7 @@ function RealtimeTwilight({ redMode } = {}) {
   const [coordMsg, setCoordMsg] = useState("");
   const wxSeq = useRef(0);
   const wxKey = useRef(null);
-  const [saved, setSaved] = React.useState(() => {
-    try { return JSON.parse(localStorage.getItem('tw_saved') || '[]'); } catch(e) { return []; }
-  });
+  const [saved, setSaved] = React.useState(savedList);
   const [fact, setFact] = useState(null); // { f, seen, total } | "loading" | "error"
   const factRef = useRef();
   const factDeck = useRef(undefined);
@@ -5900,7 +6609,7 @@ function RealtimeTwilight({ redMode } = {}) {
   }, React.createElement("span", { "aria-hidden": "true", style: { color: C.brass } }, "\u2726"), "Twilight fact");
   const toggleSave = () => {
     const isAlready = saved.some(s => s.lat === loc.lat && s.lon === loc.lon);
-    const next = isAlready ? saved.filter(s => !(s.lat === loc.lat && s.lon === loc.lon)) : [...saved, loc].slice(-3);
+    const next = isAlready ? saved.filter(s => !(s.lat === loc.lat && s.lon === loc.lon)) : [...saved, loc].slice(-(locked ? PLACES_FREE : PLACES_PRO));
     setSaved(next);
     try { localStorage.setItem('tw_saved', JSON.stringify(next)); } catch(e) {}
   };
@@ -5921,6 +6630,7 @@ function RealtimeTwilight({ redMode } = {}) {
     // launch asks for the device's position again, out loud.
     if (loc === PRESETS[0]) return;
     try { localStorage.setItem('tw_loc', JSON.stringify(loc)); } catch(e) {}
+    window.dispatchEvent(new Event('tw:loc'));
   }, [loc]);
   // `quiet` (strictly true: a click passes an event) is the automatic try
   // on opening with a place already saved: no "Locating…", and a refusal
@@ -6007,8 +6717,7 @@ function RealtimeTwilight({ redMode } = {}) {
   // so key it to the minute to avoid trig work on every tick.
   const minute = Math.floor(now / 60000);
   const hourKey = Math.floor(now / 3600000);
-  // Cloud forecast for the "Clear AND Dark" score (Open-Meteo: keyless, CORS,
-  // same vendor as place search). Cached ~1h in localStorage; refetched on
+  // Cloud forecast for the "Clear AND Dark" score (fetchForecasts). Cached ~1h in localStorage; refetched on
   // location change and once an hour. Strictly additive — any failure leaves
   // the score as "—" and the rest of the Console untouched.
   React.useEffect(() => {
@@ -6027,11 +6736,11 @@ function RealtimeTwilight({ redMode } = {}) {
     // colour of each.
     const west = pointToward(loc.lat, loc.lon, horizonBearing(loc.lat, loc.lon, Date.now(), "down"), 150);
     const east = pointToward(loc.lat, loc.lon, horizonBearing(loc.lat, loc.lon, Date.now(), "up"), 150);
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat},${west.lat},${east.lat}&longitude=${loc.lon},${west.lon},${east.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability&forecast_days=8&timezone=auto`)
-      .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    fetchForecasts([loc, west, east], 'hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability&forecast_days=8')
       .then(d => {
-        try { noteSource(localStorage, 'openmeteo'); } catch (e) {}
+        try { if (!nativeWeather()) noteSource(localStorage, 'openmeteo'); } catch (e) {}
         if (seq !== wxSeq.current) return;
+        if (!d[0]) throw new Error('no forecast here');
         setWx(wxOf(d));
         setWxStale(null);
         setWxNone(null);
@@ -6053,7 +6762,7 @@ function RealtimeTwilight({ redMode } = {}) {
       // the dark site is rarely the very spot it was fetched for. With none,
       // say so.
       .catch(err => {
-        try { noteSource(localStorage, 'openmeteo', err); } catch (e) {}
+        try { if (!nativeWeather()) noteSource(localStorage, 'openmeteo', err); } catch (e) {}
         if (seq !== wxSeq.current) return;
         let near = null;
         try { near = nearestWx(wxSaved(localStorage), Date.now(), loc.lat, loc.lon); } catch (e) {}
@@ -6070,9 +6779,7 @@ function RealtimeTwilight({ redMode } = {}) {
   React.useEffect(() => {
     if (bortleMode !== 'auto') return;
     let cancelled = false;
-    skyBortle(loc.lat, loc.lon)
-      .then(r => r ? { b: r.bortle, from: 'satellite' }
-        : loadBortleCities().then(data => ({ b: estimateBortle(loc.lat, loc.lon, data), from: 'towns' })))
+    placeBortle(loc.lat, loc.lon)
       .then(r => { if (!cancelled) { prefStore.setBortle(r.b); setBortleFrom(r.from); } })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -6105,7 +6812,6 @@ function RealtimeTwilight({ redMode } = {}) {
       rising: sunAltitude(new Date(now + 600000), loc.lat, loc.lon) > alt
     };
   }, [minute, loc.lat, loc.lon, bortle]);
-  const wxWeek = useMemo(() => pro ? weekOutlook(wx, loc, bortle, now) : [], [wx, hourKey, bortle, loc.lat, loc.lon, pro]);
   // A saved forecast's age, and where it's for when that isn't here; said
   // on the twilight section's forecast line and in the week planner.
   const wxNote = wx && wxStale ? staleNote(wxStale.t, now, wxStale.km) : null;
@@ -6436,7 +7142,11 @@ function RealtimeTwilight({ redMode } = {}) {
     }
   }),
   (ALERTS_LIVE || /[?&]alerts=1\b/.test(window.location.search)) && React.createElement(ClearAlerts, { loc, h24 }),
-  weekPlannerEl(wxWeek, loc, h24, pro, wxNote, wxNone ? noWxWords(wxNone, 'week') : null),
+  (locked || pro) && React.createElement(NightPlanner, {
+    locked, loc, saved, now, h24, bortle, wx, stale: wxNote, none: wxNone ? noWxWords(wxNone, 'week') : null,
+    onPick: s => { dropFix(); setLoc(s); window.scrollTo(0, 0); },
+    onAdd: () => { if (!pickerOpen) togglePicker(); window.scrollTo(0, 0); }
+  }),
   React.createElement("section", {
     ref: factRef,
     tabIndex: -1,
@@ -6917,8 +7627,249 @@ function MoonMonth({ days, Y, Mo, D, south, onPick }) {
   }, w));
   return React.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0,1fr))', gap: 2 } }, ...heads, ...cells);
 }
+/* ---- The month planner ----
+   Every night of the month shown, from nightSky: when it's dark, when the
+   Moon is out of the way, when the Milky Way's centre is up. Three things
+   to plan for ('dark', 'milky', 'moon'), each with a sentence that answers
+   it, a chart of the month, and the nights worth putting in a calendar.
+   A night belongs to the date its evening falls on. */
+const PLAN_KINDS = [['dark', 'Dark skies'], ['milky', 'Milky Way'], ['moon', 'The Moon']];
+function monthNight(lat, lon, Y, Mo, D, offOf) {
+  const g = new Date(Date.UTC(Y, Mo - 1, D + 1));
+  const mid = g.getTime() - offOf(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate()) * 60000;
+  const n = nightSky(lat, lon, mid), wd = new Date(Date.UTC(Y, Mo - 1, D)).getUTCDay();
+  return { day: D, weekend: wd === 5 || wd === 6, ...n, events: moonLowEvents(n, lat, lon) };
+}
+/* The Moon near the horizon while the sky still has colour, the pictures
+   people plan for: a full Moon rising around sunset or setting around
+   sunrise, and a thin crescent low in the dusk or the dawn. */
+function moonLowEvents(n, lat, lon) {
+  const night = longestSpan(n.night), out = [];
+  if (!night) return out;
+  const [set, rise] = night, min = 60000;
+  const at = (t, more) => { const d = new Date(t), m = moonTopo(moonState(d, lat, lon)); return { t, az: m.az, alt: m.alt, lit: Math.round(m.illum * 100), ...more }; };
+  for (const [a, b] of n.moonUp) {
+    // The span's own ends, not where the noon-to-noon window cut it.
+    const up = a > n.t0 + min, down = b < n.t0 + 144 * n.step - min;
+    if (up && a > set - 40 * min && a < set + 50 * min) { const e = at(a, { kind: 'rise', off: Math.round((a - set) / min) }); if (e.lit >= 93) out.push(e); }
+    if (down && b > rise - 50 * min && b < rise + 40 * min) { const e = at(b, { kind: 'set', off: Math.round((b - rise) / min) }); if (e.lit >= 93) out.push(e); }
+  }
+  // Half an hour or so after sunset (before sunrise), with the Sun 6° down.
+  for (const [kind, t] of [['dusk', set + 35 * min], ['dawn', rise - 35 * min]]) {
+    const e = at(t, { kind });
+    if (e.lit >= 1 && e.lit <= 14 && e.alt >= 4 && e.alt <= 35) out.push(e);
+  }
+  return out;
+}
+function moonEventWords(e, fmt) {
+  const dir = compassWord(e.az), gap = Math.abs(e.off || 0);
+  const near = edge => (gap <= 2 ? `right at ${edge}` : `${gap} min ${e.off > 0 ? 'after' : 'before'} ${edge}`);
+  if (e.kind === 'rise') return `The ${e.lit >= 99 ? 'full' : 'nearly full'} Moon rises at ${fmt(e.t)}, ${near('sunset')}, in the ${dir}.`;
+  if (e.kind === 'set') return `The ${e.lit >= 99 ? 'full' : 'nearly full'} Moon sets at ${fmt(e.t)}, ${near('sunrise')}, in the ${dir}.`;
+  return `A thin Moon, ${e.lit}% lit, ${Math.round(e.alt)}° up in the ${dir} at ${e.kind} (${fmt(e.t)}).`;
+}
+// What a night is worth, in hours, for a kind.
+const nightWorth = (n, kind) => kind === 'moon' ? n.events.length : spanHours(kind === 'milky' ? n.milky : n.moonless);
+// The unbroken run of nights near the month's best, or null when none has
+// half an hour.
+function bestRun(nights, kind) {
+  let k = -1;
+  nights.forEach((n, i) => { if (k < 0 || nightWorth(n, kind) > nightWorth(nights[k], kind)) k = i; });
+  const max = k < 0 ? 0 : nightWorth(nights[k], kind);
+  if (max < 0.5) return null;
+  const ok = i => i >= 0 && i < nights.length && nightWorth(nights[i], kind) >= max * 0.8;
+  let a = k, b = k;
+  while (ok(a - 1)) a--;
+  while (ok(b + 1)) b++;
+  return { from: nights[a].day, to: nights[b].day, best: nights[k], hours: max };
+}
+/* Up to `count` nights to go out on, in date order. Dark skies and the Milky
+   Way: those near the month's best, Fridays and Saturdays first. The Moon:
+   the first ones with something to see. */
+function bestNights(nights, kind, count = 5) {
+  if (kind === 'moon') return nights.filter(n => n.events.length).slice(0, 12);
+  const max = Math.max(0, ...nights.map(n => nightWorth(n, kind)));
+  if (max < 0.5) return [];
+  return nights.filter(n => nightWorth(n, kind) >= max * 0.7)
+    .sort((a, b) => b.weekend - a.weekend || nightWorth(b, kind) - nightWorth(a, kind)).slice(0, count)
+    .sort((a, b) => a.day - b.day);
+}
+/* The next night after `mid` with half an hour of dark, moonless sky, or of
+   the Milky Way's centre in one; 'never' where it can't happen from this
+   latitude. The Sun and the centre first, which are quick, then the Moon. */
+function nextNight(lat, lon, mid, kind) {
+  for (let k = 1; k <= 370; k++) {
+    const m = mid + k * 86400000;
+    let maybe = false;
+    for (let h = -9; h <= 9 && !maybe; h++) {
+      const d = new Date(m + h * 3600000);
+      maybe = (kind === 'dark' || starHcZn(CORE_RA, CORE_DEC, lat, lon, d).alt >= CORE_UP - 3) && sunAltitude(d, lat, lon) <= -16;
+    }
+    if (maybe && spanHours(nightSky(lat, lon, m)[kind === 'dark' ? 'moonless' : 'milky']) >= 0.5) return m;
+  }
+  return 'never';
+}
+// Where to point the camera: the Milky Way's centre at either end of a span.
+function coreWhere(lat, lon, [a, b]) {
+  const at = t => { const p = starHcZn(CORE_RA, CORE_DEC, lat, lon, new Date(t)); return { ...p, dir: compassWord(p.az) }; };
+  const p = at(a), q = at(b), up = x => `${Math.round(x.alt)}° up in the ${x.dir}`;
+  return b - a < 3600000 ? up(p) : `moving from ${up(p)} to ${up(q)}`;
+}
+// The month's answer in a sentence or two. `date(day)` writes a date.
+// `rest`: these are only the nights still to come of a month under way.
+function monthWords(nights, kind, date, fmt, next, rest) {
+  const within = rest ? 'in the rest of this month' : 'this month';
+  if (kind === 'moon') {
+    const n = nights.filter(x => x.events.length).length;
+    return n ? `${n} ${n === 1 ? 'evening or morning' : 'evenings and mornings'} with the Moon low in a colourful sky${rest ? ' still to come' : ''}.` : `No full or thin Moon near the horizon at dusk or dawn ${within}.`;
+  }
+  const run = bestRun(nights, kind);
+  if (kind === 'dark') {
+    if (!run) return (nights.some(n => n.dark.length) ? `The Moon lights every dark hour ${within}.` : `It never gets fully dark here ${within}.`) + (next && next !== 'never' ? ` The next dark, moonless night is ${next}.` : '');
+    return (run.from === run.to ? `The darkest night is ${date(run.from)}` : `The darkest nights are ${date(run.from)} to ${date(run.to)}`) + `, with up to ${durWords(run.hours)} fully dark and moonless.`;
+  }
+  if (run) {
+    const s = longestSpan(run.best.milky);
+    return (run.from === run.to ? `Best on ${date(run.from)}` : `Best from ${date(run.from)} to ${date(run.to)}`) + `: the Milky Way’s bright centre is up in a dark, moonless sky for up to ${durWords(run.hours)} (${fmt(s[0])} to ${fmt(s[1])} on ${date(run.best.day)}).`;
+  }
+  return `The Milky Way’s bright centre isn’t up in a dark, moonless sky ${within}.` + (next === 'never' ? ' From this latitude it never gets high enough after dark.' : next ? ` The next good night is ${next}.` : '');
+}
+/* The month as a chart: a row a night, evening on the left. Drawn in the
+   twilight colours the rest of the app uses, the Moon as a paler veil over
+   the hours it is up, the Milky Way's centre as a brass line. A picture: the
+   words, the steppers and the list say the same. */
+function MonthChart({ nights, kind, D, offOf, h24, today, onPick, label }) {
+  const min = 60000, first = nights.find(n => n.night.length);
+  // The hours shown: from a little before the earliest sunset to a little
+  // after the latest sunrise, on the clock.
+  let lo = 0, hi = 0;
+  nights.forEach(n => { const s = longestSpan(n.night); if (s) { lo = Math.min(lo, s[0] - n.mid); hi = Math.max(hi, s[1] - n.mid); } });
+  if (!first) { lo = -6 * 60 * min; hi = 6 * 60 * min; }
+  lo = Math.max(-720 * min, lo - 25 * min); hi = Math.min(720 * min, hi + 25 * min);
+  const x = t => 100 * (t - lo) / (hi - lo), H = 17;
+  const clip = (n, [a, b]) => [Math.max(0, x(a - n.mid)), Math.min(100, x(b - n.mid))];
+  const hours = [];
+  for (let h = Math.ceil(lo / 3600000); h <= hi / 3600000; h++) if (h % 3 === 0) hours.push(h);
+  const hourLabel = h => { const v = ((h % 24) + 24) % 24; return h24 ? pad2(v) : (v % 12 || 12) + (v < 12 ? ' AM' : ' PM'); };
+  const bar = (key, n, span, i, fill, o, inset = 0) => { const [a, b] = clip(n, span); return b > a ? React.createElement('rect', { key, x: a, width: b - a, y: i * H + inset, height: H - 1 - 2 * inset, fill, opacity: o }) : null; };
+  const small = { font: '500 11px var(--font-ui)', color: 'var(--ink-faint)', fontVariantNumeric: 'tabular-nums' };
+  return React.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'calc(24px * var(--ts, 1)) minmax(0,1fr)', columnGap: 6, maxWidth: 760 } },
+    React.createElement('span'),
+    React.createElement('div', { 'aria-hidden': 'true', style: { position: 'relative', height: 'calc(18px * var(--ts, 1))' } },
+      hours.map(h => React.createElement('span', { key: h, style: { ...small, position: 'absolute', left: x(h * 3600000) + '%', transform: 'translateX(-50%)', whiteSpace: 'nowrap' } }, hourLabel(h)))),
+    React.createElement('div', { 'aria-hidden': 'true', style: { position: 'relative', height: nights.length * H } },
+      nights.map((n, i) => (n.day === D || n.day === 1 || n.day % 5 === 0) && !(n.day !== D && Math.abs(n.day - D) === 1) && React.createElement('span', { key: n.day, style: { ...small, position: 'absolute', right: 0, top: i * H + H / 2 - 1, transform: 'translateY(-50%)', lineHeight: 1, color: n.day === D ? 'var(--accent-hi)' : n.day === today ? 'var(--ink)' : 'var(--ink-faint)', fontWeight: n.day === D ? 700 : 500 } }, n.day))),
+    React.createElement('div', {
+      role: 'img', 'aria-label': label, style: { position: 'relative', cursor: 'pointer' },
+      onClick: e => { const r = e.currentTarget.getBoundingClientRect(); const k = Math.floor((e.clientY - r.top) / r.height * nights.length); if (nights[k]) onPick(nights[k].day); }
+    },
+      React.createElement('svg', { width: '100%', height: nights.length * H, viewBox: `0 0 100 ${nights.length * H}`, preserveAspectRatio: 'none', shapeRendering: 'crispEdges', style: { display: 'block' } },
+        nights.map((n, i) => React.createElement('g', { key: n.day },
+          React.createElement('rect', { x: 0, width: 100, y: i * H, height: H - 1, fill: 'var(--band-day)', opacity: 0.55 }),
+          n.night.map((s, k) => bar('c' + k, n, s, i, 'var(--band-civil)')),
+          // Civil dusk lies between: the Sun 6° down.
+          spansWhere(n.sun.map(a => -6 - a), n.t0, n.step).map((s, k) => bar('n' + k, n, s, i, 'var(--band-naut)')),
+          n.naut.map((s, k) => bar('a' + k, n, s, i, 'var(--band-astro)')),
+          n.dark.map((s, k) => bar('d' + k, n, s, i, 'var(--band-night-deep)')),
+          n.moonUp.map((s, k) => bar('m' + k, n, s, i, 'var(--band-moon)', 0.08 + 0.42 * n.illum)),
+          kind === 'milky' && n.milky.map((s, k) => bar('w' + k, n, s, i, 'var(--accent)', 1, 5))))),
+      React.createElement('div', { 'aria-hidden': 'true', style: { position: 'absolute', left: -2, right: -2, top: (D - 1) * H - 2, height: H + 3, border: '1.5px solid var(--accent-hi)', borderRadius: 4, pointerEvents: 'none' } }))
+  );
+}
+function MonthPlanner({ lat, lon, Y, Mo, D, zone, offOf, h24, place, onDay }) {
+  const days = new Date(Date.UTC(Y, Mo, 0)).getUTCDate();
+  const [kind, setKind] = useState(() => { try { const k = localStorage.getItem('tw_plan_kind'); return PLAN_KINDS.some(q => q[0] === k) ? k : 'dark'; } catch (e) { return 'dark'; } });
+  const [got, setGot] = useState(null); // { key, nights }
+  const key = [lat, lon, Y, Mo, zone].join(' ');
+  // A few nights at a time, after the page has painted: a month is some
+  // 50 ms of arithmetic on a laptop and five times that on an old phone.
+  useEffect(() => {
+    let live = true, d = 1;
+    const list = [];
+    const step = () => {
+      if (!live) return;
+      for (let k = 0; k < 5 && d <= days; k++) list.push(monthNight(lat, lon, Y, Mo, d++, offOf));
+      if (d <= days) id = setTimeout(step, 0); else setGot({ key, nights: list });
+    };
+    let id = setTimeout(step, 250);
+    return () => { live = false; clearTimeout(id); };
+  }, [key]);
+  const ready = got && got.key === key, nights = ready ? got.nights : null;
+  const fmt = t => { const g = new Date(t), o = offOf(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate()); return fmtLocal((((t + o * 60000) % 86400000) + 86400000) % 86400000 / 60000, 0); };
+  const on = (y, m, d, o) => new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString([], { timeZone: 'UTC', ...o });
+  const date = d => on(Y, Mo, d, { day: 'numeric', month: 'short' });
+  // Nights already gone aren't worth going out for, so in a month under way
+  // the answer, like the list, is for what's left of it.
+  const left = nights ? nights.filter(x => x.mid + 6 * 3600000 > Date.now()) : [], ahead = left.length ? left : nights;
+  const next = useMemo(() => {
+    if (!nights || kind === 'moon' || bestRun(ahead, kind)) return null;
+    const t = nextNight(lat, lon, nights[nights.length - 1].mid, kind);
+    if (t === 'never') return t;
+    // The evening's own date, on the clock there.
+    const g = new Date(t - 6 * 3600000), o = offOf(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate());
+    return new Date(+g + o * 60000).toLocaleDateString([], { timeZone: 'UTC', day: 'numeric', month: 'long' });
+  }, [nights, kind]);
+  const ui = { fontFamily: 'var(--font-ui)' };
+  const p = (text, more) => React.createElement('p', { style: { ...ui, margin: '0 0 6px', fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-dim)', maxWidth: '60ch', ...more } }, text);
+  const pick = k => { setKind(k); try { localStorage.setItem('tw_plan_kind', k); } catch (e) {} };
+  const seg = active => ({ ...ui, fontSize: 12.5, fontWeight: 550, padding: '9px 13px', cursor: 'pointer', border: `1px solid ${active ? 'rgba(var(--accent-rgb),.5)' : 'var(--btn-border)'}`, borderRadius: 8, background: active ? 'var(--btn-fill-hi)' : 'transparent', color: active ? 'var(--accent-hi)' : 'var(--btn-ink)' });
+  const stepBtn = { width: 44, height: 44, border: 'none', background: 'none', color: 'var(--ink-dim)', cursor: 'pointer', fontSize: 20, fontFamily: 'var(--font-ui)', flexShrink: 0 };
+  const stepper = (what, text, prev, nxt, big) => React.createElement('div', { style: { display: 'flex', alignItems: 'center', marginLeft: -14 } },
+    React.createElement('button', { type: 'button', onClick: prev, 'aria-label': 'Previous ' + what, style: stepBtn }, '‹'),
+    React.createElement(big ? 'h3' : 'div', { 'aria-live': big ? undefined : 'polite', style: { ...ui, margin: 0, fontSize: big ? 15 : 14, fontWeight: 600, color: 'var(--ink)', minWidth: big ? 'calc(118px * var(--ts, 1))' : 'calc(150px * var(--ts, 1))', textAlign: 'center' } }, text),
+    React.createElement('button', { type: 'button', onClick: nxt, 'aria-label': 'Next ' + what, style: stepBtn }, '›'));
+  const goMonth = k => { const g = new Date(Date.UTC(Y, Mo - 1 + k, 1)), y = g.getUTCFullYear(), m = g.getUTCMonth() + 1; onDay(`${y}-${pad2(m)}-${pad2(Math.min(D, new Date(Date.UTC(y, m, 0)).getUTCDate()))}`); };
+  const goDay = k => onDay(shiftDate(`${Y}-${pad2(Mo)}-${pad2(D)}`, k));
+  const setDay = d => onDay(`${Y}-${pad2(Mo)}-${pad2(d)}`);
+  const n = nights && nights[D - 1], best = bestNights(left, kind);
+  // The Console's two-week forecast for this very place, where it reaches.
+  const scores = useMemo(() => ready ? keptScores(lat, lon, zone, Date.now()) : {}, [ready, key]);
+  const milkyLine = n && kind === 'milky' && (n.milky.length ? `The Milky Way’s centre is up from ${fmt(longestSpan(n.milky)[0])} to ${fmt(longestSpan(n.milky)[1])}, ${coreWhere(lat, lon, longestSpan(n.milky))}.` : 'The Milky Way’s centre isn’t up while it’s dark and moonless.');
+  // The list's rows: a night each, or for the Moon each thing to see, under
+  // the date on the calendar when it happens (a dawn is the next morning's).
+  const evDay = t => { const g = new Date(t), o = offOf(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate()); return new Date(t + o * 60000); };
+  const items = kind === 'moon' ? best.flatMap(x => x.events.map(e => { const g = evDay(e.t); return { x, id: x.day + e.kind, on: [g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate()], text: moonEventWords(e, fmt) }; }))
+    : best.map(x => ({ x, id: x.day, on: (g => [g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate()])(evDay(longestSpan(kind === 'milky' ? x.milky : x.moonless)[0])), text: null, score: scores[`${Y}-${pad2(Mo)}-${pad2(x.day)}`] }));
+  const about = x => (s => `${fmt(s[0])} to ${fmt(s[1])}, ${durWords(nightWorth(x, kind))}`)(longestSpan(kind === 'milky' ? x.milky : x.moonless));
+  const toCalendar = () => saveFile(`twilyte-${Y}-${pad2(Mo)}-${kind}.ics`, calendarOf(best.flatMap(x => {
+    const at = place ? ' at ' + place : '';
+    if (kind === 'moon') return x.events.map((e, i) => nightICS({ id: 'moon' + i, title: (e.kind === 'rise' ? 'Full Moon rising' : e.kind === 'set' ? 'Full Moon setting' : 'Thin Moon at ' + e.kind) + at, start: e.t - 15 * 60000, end: e.t + 30 * 60000, lines: [moonEventWords(e, fmt)] }, Date.now()));
+    const s = longestSpan(kind === 'milky' ? x.milky : x.moonless);
+    return [nightICS({ id: kind, title: (kind === 'milky' ? 'Milky Way' : 'Dark sky') + at, start: s[0], end: s[1], lines: [nightWords(x, fmt)] }, Date.now())];
+  })), 'text/calendar');
+  const now = new Date(), isNow = now.getFullYear() === Y && now.getMonth() + 1 === Mo;
+  const key2 = (fill, text, o) => React.createElement('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, React.createElement('span', { 'aria-hidden': 'true', style: { width: 12, height: 10, background: fill, opacity: o, border: '1px solid rgba(255,255,255,.12)' } }), text);
+  const sentence = nights ? monthWords(ahead, kind, date, fmt, next, left.length > 0 && left.length < nights.length) : 'Working out the month…';
+  return React.createElement(React.Fragment, null,
+    stepper('month', on(Y, Mo, 1, { month: 'long', year: 'numeric' }), () => goMonth(-1), () => goMonth(1), true),
+    React.createElement('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, margin: '4px 0 14px' } }, PLAN_KINDS.map(([k, name]) =>
+      React.createElement('button', { key: k, type: 'button', onClick: () => pick(k), 'aria-pressed': kind === k, className: 'tw-hit', style: seg(kind === k) }, name))),
+    React.createElement('div', { 'aria-live': 'polite', style: { minHeight: '3em' } }, p(sentence, { fontSize: 15, color: 'var(--ink)' })),
+    best.length > 0 && React.createElement('div', { style: { margin: '6px 0 18px' } },
+      kind !== 'moon' && best.some(x => x.weekend) && p('The pick of them, weekends where they’re nearly as good:', { fontSize: 12, color: 'var(--ink-faint)', margin: 0 }),
+      items.map(({ x, id, on: d, text, score }, i) => React.createElement('button', {
+        key: id, type: 'button', onClick: () => setDay(x.day), 'aria-pressed': x.day === D,
+        style: { ...ui, display: 'flex', flexWrap: 'wrap', gap: '2px 14px', alignItems: 'baseline', width: '100%', maxWidth: 760, minHeight: 44, padding: '11px 0', background: 'none', border: 'none', borderTop: i ? '1px solid rgba(255,255,255,.05)' : 'none', cursor: 'pointer', textAlign: 'left' }
+      },
+        React.createElement('span', { style: { width: 'calc(92px * var(--ts, 1))', flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: x.day === D ? 'var(--accent-hi)' : 'var(--ink)' } }, on(...d, { weekday: 'short', day: 'numeric', month: 'short' })),
+        React.createElement('span', { style: { flex: '1 1 160px', minWidth: 0, fontSize: 13, lineHeight: 1.45, color: 'var(--ink-dim)', fontVariantNumeric: 'tabular-nums' } }, text || about(x),
+          score && React.createElement('span', { style: { color: score.score >= 60 ? 'var(--accent-hi)' : 'var(--ink-faint)' } }, ` · forecast ${score.score}, ${SCORE_SHORT[score.factor] || score.factor}`)))),
+      React.createElement('button', { type: 'button', onClick: toCalendar, className: 'tw-hit', style: { ...seg(false), marginTop: 10 } }, items.length === 1 ? 'Add it to calendar' : `Add these ${items.length} to calendar`)),
+    // Folded: thirty-odd rows are a phone screen tall.
+    nights && React.createElement('details', { style: { padding: '8px 0 0' } },
+      React.createElement('summary', { style: { ...ui, cursor: 'pointer', fontSize: 13, fontWeight: 550, color: 'var(--ink-dim)', marginBottom: 14 } }, `Every night of ${on(Y, Mo, 1, { month: 'long' })}, on one chart`),
+      React.createElement(MonthChart, {
+        nights, kind, D, offOf, h24, today: isNow ? now.getDate() : 0, onPick: setDay,
+        label: `Every night of ${on(Y, Mo, 1, { month: 'long' })}, evening on the left: darkness, and the hours the Moon is up. ${sentence}`
+      }),
+      React.createElement('div', { style: { ...ui, display: 'flex', flexWrap: 'wrap', gap: '4px 16px', margin: '10px 0 8px', fontSize: 11.5, color: 'var(--ink-faint)' } },
+        key2('var(--band-civil)', 'Dusk and dawn'), key2('var(--band-night-deep)', 'Fully dark'), key2('var(--band-moon)', 'Moon up, brighter when fuller', 0.5), kind === 'milky' && key2('var(--accent)', 'Milky Way’s centre up')),
+      stepper('night', on(Y, Mo, D, { weekday: 'long', day: 'numeric', month: 'long' }), () => goDay(-1), () => goDay(1)),
+      n && React.createElement('div', { 'aria-live': 'polite' }, p(nightWords(n, fmt)), milkyLine && p(milkyLine), n.events.map((e, i) => React.createElement(React.Fragment, { key: i }, p(moonEventWords(e, fmt)))))));
+}
 function TwilightEphemeris({ redMode } = {}) {
   useH24();
+  const locked = useLocked();
   // Opens on today, at the place the Console last used, in that place's own
   // time zone. It used to open on a fixed New York solstice with a hand-set
   // UTC-5 +DST, so anyone elsewhere saw wrong times until they noticed.
@@ -7445,7 +8396,8 @@ function TwilightEphemeris({ redMode } = {}) {
     React.createElement("summary", { style: { cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: "var(--ink-dim)" } },
       "The Moon this month",
       nextPhase && React.createElement("span", { style: { color: dim, fontWeight: 400 } }, " \u00b7 " + nextPhase.phase.name + ", " +
-        new Date(Date.UTC(Y, Mo - 1, nextPhase.day, 12)).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }))),
+        new Date(Date.UTC(Y, Mo - 1, nextPhase.day, 12)).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })), " ", React.createElement(ProTag)),
+    locked ? React.createElement(ProLock, { part: "moon" }) : React.createElement(React.Fragment, null,
     React.createElement(MoonMonth, { days: moonDays, Y, Mo, D, south: latN < 0, onPick: day => setDateStr(`${Y}-${pad2(Mo)}-${pad2(day)}`) }),
     moonDays.filter(d => d.phase).map(d => React.createElement("div", {
       key: d.day,
@@ -7454,7 +8406,7 @@ function TwilightEphemeris({ redMode } = {}) {
       d.phase.name,
       React.createElement("span", { style: { color: dim, fontVariantNumeric: "tabular-nums" } },
         new Date(Date.UTC(Y, Mo - 1, d.day, 12)).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) + ", " +
-        fmtLocal(((d.phase.t + d.phase.off * 60000) % 86400000) / 60000, 0)))));
+        fmtLocal(((d.phase.t + d.phase.off * 60000) % 86400000) / 60000, 0))))));
   const winStr = w => (w ? fmtLocal(w[0], offMin) + " \u2013 " + fmtLocal(w[1], offMin) : "Not today");
   // A Sun that never climbs past 6° is golden light all day long: "Not
   // today" read as no golden hour at all (Reykjavik in December; review,
@@ -7592,7 +8544,7 @@ function TwilightEphemeris({ redMode } = {}) {
     }
   }, /*#__PURE__*/React.createElement("details", null, /*#__PURE__*/React.createElement("summary", {
     style: { cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 550, color: "var(--ink-dim)" }
-  }, "Export the whole month (", dateOk ? Y + "-" + pad2(Mo) : "\u2014", ") to a calendar or spreadsheet"), /*#__PURE__*/React.createElement("div", {
+  }, "Export the whole month (", dateOk ? Y + "-" + pad2(Mo) : "\u2014", ") to a calendar or spreadsheet ", React.createElement(ProTag)), locked ? React.createElement(ProLock, { part: "moon" }) : React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     style: {
       margin: "12px 0 10px"
     }
@@ -7638,7 +8590,7 @@ function TwilightEphemeris({ redMode } = {}) {
       border: "1px solid var(--btn-alt-line)",
       opacity: valid ? 1 : 0.4
     }
-  }, React.createElement("span", { "aria-hidden": "true" }, "\u2193 "), "CSV")))), formOpen && /*#__PURE__*/React.createElement("section", {
+  }, React.createElement("span", { "aria-hidden": "true" }, "\u2193 "), "CSV"))))), formOpen && /*#__PURE__*/React.createElement("section", {
     id: "te-form",
     style: {
       ...panel,
@@ -8070,7 +9022,19 @@ function TwilightEphemeris({ redMode } = {}) {
         /*#__PURE__*/React.createElement("div", { style: { font: "11px var(--font-ui)", color: dim } }, sub)),
       /*#__PURE__*/React.createElement("div", { style: { textAlign: "right", font: "600 16px var(--font-ui)", color: /^No|^Not/.test(val) ? dim : ink, fontVariantNumeric: "tabular-nums" } }, val))))),
   moonCal))
-  , eclipseSection, /*#__PURE__*/React.createElement("section", {
+  , valid && React.createElement("section", {
+    style: { maxWidth: 1180, margin: "0 auto", borderTop: "1px solid var(--line)", padding: "18px 0 22px" }
+  },
+    locked ? React.createElement(ProLock, { part: "month", heading: "Plan the month" })
+    : React.createElement(React.Fragment, null,
+      React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, marginBottom: 2 } },
+        React.createElement("h2", { id: "see-month", style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: ".07em", color: "var(--ink-faint)", textTransform: "uppercase" } }, "Plan the month"),
+        React.createElement(ProTag)),
+      React.createElement(MonthPlanner, {
+        lat: latN, lon: lonN, Y, Mo, D, zone: tz || offMin, h24: prefStore.getH24(), place: placeName && placeName !== "Your location" ? placeName : "", onDay: setDateStr,
+        offOf: (y, m, d) => { if (!tz) return offMin; try { return zoneOffsets(tz, y, m, d).off; } catch (e) { return offMin; } }
+      }))),
+  eclipseSection, /*#__PURE__*/React.createElement("section", {
     style: { maxWidth: 1180, margin: "0 auto", borderTop: "1px solid var(--line)", padding: "18px 0 22px" }
   },
     /*#__PURE__*/React.createElement("h2", {
@@ -8756,7 +9720,7 @@ function timeShiftWords(min) {
   const span = (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '');
   return min > 0 ? 'in ' + span : span + ' ago';
 }
-function SkyDome({ bodies, lines, names, viewQ, screenAngle, targetName, onPick, onClose, sensorMsg, northMsg, diag, mw, lat, lst, initialAz, align, time }) {
+function SkyDome({ bodies, lines, names, viewQ, screenAngle, targetName, onPick, onClose, sensorMsg, northMsg, diag, mw, lat, lst, initialAz, align, time, onTimeLocked }) {
   const canvasRef = useRef(null);
   const mwCanvas = useRef(null);
   const videoRef = useRef(null);
@@ -9038,6 +10002,9 @@ function SkyDome({ bodies, lines, names, viewQ, screenAngle, targetName, onPick,
         onClick: () => { setFindOpen(v => !v); if (diag && diag.open) diag.onToggle(); }, 'aria-expanded': findOpen, className: 'tw-hit',
         style: { ...chip, ...(findOpen ? chipOn : {}) }
       }, 'Find'),
+      // Locked, it still says what it is, and opens the Pro sheet over the sky.
+      !time && onTimeLocked && React.createElement('button', { onClick: onTimeLocked, 'aria-label': 'Time, part of Twilyte Pro', className: 'tw-hit', style: chip },
+        'Time ', React.createElement('span', { 'aria-hidden': 'true', style: { fontSize: 9, letterSpacing: '0.1em', fontWeight: 600, color: 'var(--accent-hi)' } }, 'PRO')),
       time && React.createElement('button', {
         ref: timeBtnRef, onClick: () => setTimeOpen(v => !v), 'aria-expanded': timeOpen, className: 'tw-hit',
         style: { ...chip, ...(timeOpen || shifted ? chipOn : {}) }
@@ -9480,6 +10447,313 @@ function PlanetViews({ jup, sat, when }) {
    station) go through this, with props that hold still between readings,
    so a reading leaves them alone (2026-10-21). */
 function memoOf(C) { return C.memoized || (C.memoized = React.memo(C)); }
+/* ---- Plan a night: one target, its best nights ----
+   Pick a planet, the Milky Way, a galaxy or a bright star; see tonight, the
+   best nights of the next two months, and the year. Each kind of target
+   asks its own sky (`TARGET_NEEDS`): how dark, how high, and whether the
+   Moon spoils it. */
+const TARGET_NEEDS = {
+  planet: { sun: -6, up: 12, moon: false },
+  // Mercury never gets high: 5° up in twilight is a good showing.
+  mercury: { sun: -6, up: 5, moon: false, least: 0.2 },
+  star: { sun: -9, up: 10, moon: false },
+  dso: { sun: -15, up: 25, moon: true },
+  core: { sun: -18, up: CORE_UP, moon: true },
+  shower: { sun: -12, up: 10, moon: true }
+};
+// The deep-sky showpieces, then the rest that have a name.
+function planTargets(dso) {
+  const planets = PLANET_ORDER.map(n => ({ id: n, name: n, kind: 'planet', group: 'Planets' }));
+  const deep = (dso || []).filter(o => o.name && !/^M ?\d+$/.test(o.name) && o.mag <= 8.5 && o.name !== 'Milky Way')
+    .slice().sort((a, b) => a.mag - b.mag).map(o => ({ id: o.name, name: o.name, kind: 'dso', ra: o.ra, dec: o.dec, group: 'Galaxies, nebulae and clusters' }));
+  const stars = NAV_STARS.filter(s => s[3] <= 1.3).slice().sort((a, b) => a[3] - b[3]).map(s => ({ id: s[0], name: s[0], kind: 'star', ra: s[1] * 15, dec: s[2], group: 'Bright stars' }));
+  const showers = METEOR_SHOWERS.map(sh => ({ id: sh[0], name: sh[0], kind: 'shower', sh, ra: sh[4], dec: sh[5], group: 'Meteor showers' }));
+  return [{ id: 'core', name: 'Milky Way’s centre', kind: 'core', ra: CORE_RA, dec: CORE_DEC, group: 'The Milky Way' }, ...planets, ...showers, ...deep, ...stars];
+}
+const needOf = t => TARGET_NEEDS[t.name === 'Mercury' ? 'mercury' : t.kind];
+const targetAt = (t, d, lat, lon) => t.kind === 'planet' ? planetAltAz(t.name, d, lat, lon) : starHcZn(t.ra, t.dec, lat, lon, d);
+const targetThe = t => t.kind === 'core' ? 'the Milky Way’s centre' : t.kind === 'shower' ? 'the ' + t.name : theName(t.name);
+/* A target through one night, noon to noon round the local midnight `mid`,
+   every 15 minutes. `use`: when it is up enough in a dark enough sky,
+   whatever the Moon does; `best`: when it is highest in that; `moonBad`: the
+   share of that time a Moon that matters is up, by how lit it is. `worth`
+   ranks nights: hours up, more for a target higher in the sky, less for
+   moonlight on something faint. */
+function targetNight(t, lat, lon, mid) {
+  const need = needOf(t), step = 900000, t0 = mid - 48 * step, sun = [], alt = [], az = [];
+  for (let i = 0; i <= 96; i++) {
+    const d = new Date(t0 + i * step), p = targetAt(t, d, lat, lon);
+    sun.push(sunAltitude(d, lat, lon)); alt.push(p.alt); az.push(p.az);
+  }
+  const g = sun.map((s, i) => Math.min(need.sun - s, alt[i] - need.up));
+  const use = spansWhere(g, t0, step), out = { mid, t0, step, sun, alt, use, hours: spanHours(use), best: null, moonBad: 0, worth: 0, lit: 0, clear: use };
+  let k = -1, sum = 0, bad = 0, cnt = 0;
+  const lit = moonState(new Date(mid), lat, lon).illum;
+  out.lit = lit;
+  // When it can be had without the Moon; a hair-thin one does no harm.
+  if (need.moon && lit > 0.04 && use.length) out.clear = spansWhere(g.map((v, i) => v <= 0 ? v : Math.min(v, -0.833 - moonAltSeen(new Date(t0 + i * step), lat, lon))), t0, step);
+  for (let i = 0; i <= 96; i++) {
+    if (g[i] <= 0) continue;
+    if (k < 0 || alt[i] > alt[k]) k = i;
+    const dim = need.moon && moonAltSeen(new Date(t0 + i * step), lat, lon) > 0 ? lit : 0;
+    cnt++; bad += dim; sum += Math.sin(alt[i] * D2R) * (1 - 0.9 * dim);
+  }
+  if (k >= 0) { out.best = { t: t0 + k * step, alt: alt[k], az: az[k] }; out.moonBad = bad / cnt; out.worth = sum / 4; }
+  return out;
+}
+// The midnight of tonight: the one just past while it's still dark, so at
+// 1 AM tonight is the night you're standing in.
+function comingNight(lat, lon, tz, nowMs) {
+  const m = localMidnight(tz, nowMs);
+  return nowMs - m < 12 * 3600000 && sunAltitude(new Date(nowMs), lat, lon) < -6 ? m : localMidnight(tz, m + 36 * 3600000);
+}
+/* The best nights among `list`, `count` of them in date order, spread out:
+   for a planet every night of a fortnight is as good as the next, and five
+   in a row says less than five across the season. */
+function bestTargetNights(list, count = 5, apart = 1, least = 0.5) {
+  const left = list.filter(n => n.hours >= least), out = [];
+  const max = Math.max(0, ...left.map(n => n.worth));
+  left.sort((a, b) => b.worth - a.worth || a.mid - b.mid);
+  for (const n of left) {
+    if (out.length === count || n.worth < max * 0.55) break;
+    if (out.every(o => Math.abs(o.mid - n.mid) > (apart - 0.5) * 86400000)) out.push(n);
+  }
+  return out.sort((a, b) => a.mid - b.mid);
+}
+/* For a target the Moon spoils: the runs of nights with nearly as much of it
+   in a moonless sky as the best, `[{from, to, best, hours}]` in date order.
+   About one a month, round the new Moon; not a list of nights in a row. */
+function targetRuns(list, count = 4) {
+  const free = n => spanHours(n.clear), max = Math.max(0, ...list.map(free)), out = [];
+  if (max < 0.5) return out;
+  let run = null;
+  for (const n of list) {
+    if (free(n) < Math.max(0.5, max * 0.6)) { run = null; continue; }
+    if (!run) out.push(run = { from: n, to: n, best: n, hours: free(n) });
+    run.to = n;
+    if (free(n) > run.hours + 0.05) { run.best = n; run.hours = free(n); }
+  }
+  return out.slice(0, count);
+}
+/* The year ahead by month: the hours it is up in a dark sky on the best of
+   five nights in each, the Moon aside. */
+function targetYear(t, lat, lon, tz, nowMs) {
+  const p = dateKey(nowMs, tz).split('-').map(Number), out = [];
+  for (let k = 0; k < 12; k++) {
+    const y = p[0] + Math.floor((p[1] - 1 + k) / 12), m = (p[1] - 1 + k) % 12;
+    let h = 0;
+    // Mercury comes and goes within weeks; five nights a month could miss it.
+    for (const d of t.name === 'Mercury' ? [2, 5, 8, 11, 14, 17, 20, 23, 26, 29] : [2, 8, 14, 20, 26]) {
+      const mid = localMidnight(tz, Date.UTC(y, m, d, 12)), need = needOf(t);
+      const g = [];
+      for (let i = -24; i <= 24; i++) { const at = new Date(mid + i * 1800000); g.push(Math.min(need.sun - sunAltitude(at, lat, lon), targetAt(t, at, lat, lon).alt - need.up)); }
+      h = Math.max(h, spanHours(spansWhere(g, 0, 1800000)));
+    }
+    out.push({ y, m, hours: h });
+  }
+  return out;
+}
+/* A shower's next peak from here: of the nights either side of it, the one
+   with the most to see, and the meteors an hour at its best moment from a
+   dark place (Bortle 3), the Moon counted. */
+function showerNext(t, lat, lon, tz, nowMs) {
+  let peak = showerPeakMs(t.sh, nowMs);
+  if (peak < nowMs - 86400000) peak = showerPeakMs(t.sh, peak + 365.25 * 86400000);
+  const m0 = localMidnight(tz, peak);
+  return [localMidnight(tz, m0 - 12 * 3600000), m0, localMidnight(tz, m0 + 36 * 3600000)].reduce((top, mid) => {
+    if (mid + 6 * 3600000 < nowMs) return top;
+    const n = targetNight(t, lat, lon, mid), x = { t, peak, n, hr: 0, at: 0 };
+    for (let i = 0; i < n.alt.length; i++) {
+      if (n.sun[i] > TARGET_NEEDS.shower.sun || n.alt[i] <= 0) continue;
+      const d = new Date(n.t0 + i * n.step);
+      // As meteorRate reckons it, from this year's own peak rather than the
+      // mean day's, which can be most of a day off.
+      const dd = (d - peak) / 86400000, lm = skyLimit(n.sun[i], moonTopo(moonState(d, lat, lon)), 3).mag;
+      const hr = t.sh[3] * Math.exp(-dd * dd / (2 * t.sh[6] * t.sh[6])) * Math.sin(n.alt[i] * D2R) * Math.pow(2.2, Math.min(0, lm - 6.5));
+      if (hr > x.hr) { x.hr = hr; x.at = +d; }
+    }
+    return !top || x.hr > top.hr ? x : top;
+  }, null);
+}
+const showerCount = hr => hr >= 10 ? `about ${Math.round(hr / 5) * 5} an hour` : hr >= 1 ? `about ${Math.round(hr)} an hour` : 'hardly any';
+function showerWords(x, fmt) {
+  const n = x.n, lit = Math.round(n.lit * 100), c = longestSpan(n.clear);
+  if (!n.best) return 'Where they come from stays too low in the dark from here, so few will show.';
+  const s = longestSpan(n.use), all = c && spanHours(n.use) - spanHours(n.clear) < 0.1;
+  return `Watch from ${fmt(s[0])} to ${fmt(s[1])}; the most should come near ${fmt(x.at)}. They can cross any part of the sky, streaming away from the ${compassWord(n.best.az)}.` +
+    (all ? ' No Moon in the way.' : c && c[1] - c[0] >= 1800000 ? ` The Moon, ${lit}% lit, is down from ${fmt(c[0])} to ${fmt(c[1])}.` : ` The Moon, ${lit}% lit, is up and will hide the fainter ones.`);
+}
+function targetNightWords(n, kind, fmt) {
+  if (!n.best) return null;
+  const s = longestSpan(n.use), c = longestSpan(n.clear), lit = Math.round(n.lit * 100);
+  const all = c && spanHours(n.use) - spanHours(n.clear) < 0.1;
+  return `Up from ${fmt(s[0])} to ${fmt(s[1])}, highest at ${fmt(n.best.t)}: ${Math.round(n.best.alt)}°, ${whereWords(n.best.az, n.best.alt)}.` +
+    (!TARGET_NEEDS[kind].moon ? '' : all ? ' No Moon in the way.'
+      : c && c[1] - c[0] >= 1800000 ? ` Without the Moon, ${lit}% lit, from ${fmt(c[0])} to ${fmt(c[1])}.`
+        : n.lit < 0.25 ? ` A little moonlight: the Moon is ${lit}% lit.` : ` The Moon, ${lit}% lit, will wash it out.`);
+}
+// Why a target isn't up tonight, or not at all.
+function targetNever(t, lat, year) {
+  if (!year.some(m => m.hours >= (needOf(t).least || 0.5))) {
+    if (t.kind === 'planet') return `${t.name} stays too low, or too near the Sun, to see well from here in the next year.`;
+    const top = 90 - Math.abs(lat - t.dec);
+    if (top <= 0) return 'It never rises from this latitude.';
+    return top < TARGET_NEEDS[t.kind].up ? `From this latitude it never climbs higher than ${Math.round(top)}°, too low to see well.` : 'It isn’t up in a dark enough sky from here this year.';
+  }
+  return null;
+}
+/* One night's path across the sky: how high it is, hour by hour, over the
+   sky's own colours, dimmed where it is too low or the sky too bright. */
+function TargetCurve({ n, need, fmt, label }) {
+  const W = 340, H = 132, base = H - 18, dusk = n.sun.findIndex(a => a < -0.833), dawn = n.sun.length - 1 - n.sun.slice().reverse().findIndex(a => a < -0.833);
+  if (dusk < 0) return null;
+  const a = Math.max(0, dusk - 2), b = Math.min(n.sun.length - 1, dawn + 2);
+  const x = i => 4 + (W - 8) * (i - a) / (b - a), y = alt => base - Math.max(0, alt) / 90 * (base - 10);
+  const at = t => x((t - n.t0) / n.step);
+  const pts = [];
+  for (let i = a; i <= b; i++) pts.push(`${x(i).toFixed(1)},${y(n.alt[i]).toFixed(1)}`);
+  const lit = n.use.map(([s, e]) => { const q = []; for (let i = a; i <= b; i++) { const t = n.t0 + i * n.step; if (t >= s && t <= e) q.push(`${x(i).toFixed(1)},${y(n.alt[i]).toFixed(1)}`); } return q; });
+  const stops = [];
+  for (let i = a; i <= b; i += 2) stops.push(React.createElement('stop', { key: i, offset: ((i - a) / (b - a) * 100).toFixed(1) + '%', stopColor: skyColors(Math.max(-14, n.sun[i])).s }));
+  const small = { fontFamily: 'var(--font-ui)', fontSize: 11, fill: 'var(--ink-dim)', paintOrder: 'stroke', stroke: 'rgba(0,0,0,.55)', strokeWidth: 2.5, strokeLinejoin: 'round' };
+  const mark = longestSpan(n.use);
+  return React.createElement('svg', { role: 'img', 'aria-label': label, viewBox: `0 0 ${W} ${H}`, style: { display: 'block', width: '100%', maxWidth: 460, height: 'auto' } },
+    React.createElement('defs', null, React.createElement('linearGradient', { id: 'tgt-sky' }, stops)),
+    React.createElement('rect', { x: 4, y: 0, width: W - 8, height: base, fill: 'url(#tgt-sky)' }),
+    [30, 60].map(d => React.createElement('g', { key: d }, React.createElement('line', { x1: 4, x2: W - 4, y1: y(d), y2: y(d), stroke: 'rgba(255,255,255,.14)', strokeWidth: 0.7 }), React.createElement('text', { x: W - 8, y: y(d) - 3, textAnchor: 'end', style: small }, d + '°'))),
+    React.createElement('polyline', { points: pts.join(' '), fill: 'none', stroke: 'var(--ink)', strokeWidth: 1.2, opacity: 0.4 }),
+    lit.map((q, i) => React.createElement('polyline', { key: i, points: q.join(' '), fill: 'none', stroke: 'var(--accent-hi)', strokeWidth: 2.6, strokeLinecap: 'round', strokeLinejoin: 'round' })),
+    React.createElement('line', { x1: 4, x2: W - 4, y1: base, y2: base, stroke: 'var(--ink-faint)', strokeWidth: 0.8 }),
+    mark && React.createElement('text', { x: Math.max(20, at(mark[0])), y: H - 4, textAnchor: 'middle', style: small }, fmt(mark[0])),
+    mark && at(mark[1]) - at(mark[0]) > 70 && React.createElement('text', { x: Math.min(W - 20, at(mark[1])), y: H - 4, textAnchor: 'middle', style: small }, fmt(mark[1])));
+}
+function TargetPlanner({ loc, dso, h24, onFind }) {
+  const [saved] = useState(savedList);
+  const places = useMemo(() => planPlaces(loc, saved), [loc, saved]);
+  const [at, setAt] = useState(0);
+  const place = places[at] || loc;
+  const targets = useMemo(() => planTargets(dso), [dso]);
+  const [id, setId] = useState(() => { try { return localStorage.getItem('tw_target') || ''; } catch (e) { return ''; } });
+  const [auto, setAuto] = useState('');
+  const day = dateKey(Date.now(), place.tz);
+  // Nothing chosen yet: the best placed planet tonight, so there's an answer
+  // on arrival rather than an empty form.
+  const target = targets.find(t => t.id === (id || auto)) || targets[0];
+  const pick = v => { setId(v); try { localStorage.setItem('tw_target', v); } catch (x) {} };
+  // A tap in the lists below changes the answer above them: bring it back.
+  const leadRef = useRef(null);
+  const show = () => { if (leadRef.current) leadRef.current.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  const [got, setGot] = useState(null);
+  const [open, setOpen] = useState(null);
+  const key = [target.id, place.lat, place.lon, day].join('|');
+  useEffect(() => {
+    let live = true, list = [], m = comingNight(place.lat, place.lon, place.tz, Date.now()), timer;
+    if (!id && !auto) {
+      timer = setTimeout(() => {
+        const best = PLANET_ORDER.map(name => ({ name, w: targetNight({ name, kind: 'planet' }, place.lat, place.lon, m).worth })).sort((a, b) => b.w - a.w)[0];
+        // No planet tonight: something that is up from here at some time of year.
+        const other = () => ['core', 'Andromeda Galaxy', 'Vega'].find(x => { const t = targets.find(q => q.id === x); return t && !targetNever(t, place.lat, targetYear(t, place.lat, place.lon, place.tz, Date.now())); });
+        if (live) setAuto(best.w > 0 ? best.name : other() || 'core');
+      }, 200);
+      return () => { live = false; clearTimeout(timer); };
+    }
+    setOpen(null);
+    if (target.kind === 'shower') {
+      timer = setTimeout(() => {
+        const all = targets.filter(t => t.kind === 'shower').map(t => showerNext(t, place.lat, place.lon, place.tz, Date.now())).filter(Boolean).sort((a, b) => a.n.mid - b.n.mid);
+        const one = all.find(x => x.t.id === target.id);
+        if (live) setGot({ key, list: one ? [one.n] : [], showers: all, one });
+      }, 60);
+      return () => { live = false; clearTimeout(timer); };
+    }
+    const step = () => {
+      if (!live) return;
+      for (let k = 0; k < 6 && list.length < 60; k++) { list.push(targetNight(target, place.lat, place.lon, m)); m = localMidnight(place.tz, m + 36 * 3600000); }
+      if (list.length < 60) timer = setTimeout(step, 0);
+      else setGot({ key, list, year: targetYear(target, place.lat, place.lon, place.tz, Date.now()) });
+    };
+    timer = setTimeout(step, 60);
+    return () => { live = false; clearTimeout(timer); };
+  }, [key, auto]);
+  const fmt = t => fmtT(t, place.tz);
+  // A window's own date: one that opens at 5 AM is the next day's.
+  const onDay = (n, o) => dtf([], { timeZone: place.tz, ...o }).format(new Date(n.use.length ? longestSpan(n.use)[0] : n.mid - 6 * 3600000));
+  const ready = got && got.key === key;
+  const scores = useMemo(() => ready ? keptScores(place.lat, place.lon, place.tz, Date.now()) : {}, [ready, key]);
+  const need = needOf(target);
+  // The Moon decides for a galaxy, so its nights come in runs; a planet
+  // changes slowly, so a few nights show how, and the weather decides.
+  const runs = ready && need.moon ? targetRuns(got.list) : [];
+  const best = !ready ? [] : need.moon ? runs.map(r => r.best) : bestTargetNights(got.list, 4, 14, need.least);
+  const spoiled = n => need.moon && n.best && spanHours(n.clear) < 0.5 && n.lit >= 0.25;
+  const ui = { fontFamily: 'var(--font-ui)' };
+  const showers = target.kind === 'shower';
+  const tonight = ready ? got.list[0] : null;
+  const shown = ready && showers ? tonight : ready ? got.list.find(n => n.mid === open) || (tonight.best && !(spoiled(tonight) && best[0]) ? tonight : best[0]) || null : null;
+  const never = ready && !showers ? targetNever(target, place.lat, got.year) : null;
+  const top = ready && !showers ? Math.max(...got.year.map(m => m.hours), 0.01) : 1;
+  const p = (text, more, k) => React.createElement('p', { key: k, style: { ...ui, margin: '0 0 6px', fontSize: 13.5, lineHeight: 1.5, color: C.inkDim, maxWidth: '60ch', ...more } }, text);
+  const sel = { ...ui, fontSize: 16, minHeight: 44, padding: '8px 10px', borderRadius: 9, border: '1px solid var(--line)', background: 'var(--field-bg)', color: C.ink, maxWidth: '100%', minWidth: 0, flex: '1 1 200px' };
+  const btn = { ...ui, fontSize: 12.5, fontWeight: 550, padding: '9px 13px', borderRadius: 8, cursor: 'pointer', border: '1px solid var(--btn-border)', background: 'transparent', color: 'var(--btn-ink)' };
+  const groups = [...new Set(targets.map(t => t.group))];
+  const the = targetThe(target);
+  const lead = !ready ? 'Working it out…' : showers
+    ? `The ${target.name} peak on the night of ${onDay({ mid: tonight.mid, use: [] }, { weekday: 'long', day: 'numeric', month: 'long' })}: ${showerCount(got.one.hr)} from a dark place.`
+    : never ? never
+    : (tonight.best
+      ? `${capFirst(the)} can be seen ` + (longestSpan(tonight.use)[0] > tonight.mid + 3600000 ? 'before dawn' : 'tonight') + (place === loc ? '' : ` from ${spotName(place)}`) + (spoiled(tonight) ? ', but not well: the Moon is bright.' : '.')
+      : `${capFirst(the)} isn’t up in a dark sky tonight.`)
+      + (tonight.best && !spoiled(tonight) ? '' : best[0] ? ` The next good night is ${onDay(best[0], { weekday: 'long', day: 'numeric', month: 'long' })}.` : tonight.best ? '' : (() => {
+        const m = got.year.find((x, i) => i > 1 && x.hours >= 1); return m ? ` It comes back in ${new Date(Date.UTC(m.y, m.m, 15)).toLocaleDateString([], { month: 'long', timeZone: 'UTC' })}.` : ''; })());
+  const words = shown && (showers ? showerWords(got.one, fmt) : targetNightWords(shown, target.kind, fmt));
+  // The clearest of the nights it's up in, from the Console's forecast.
+  const clearest = !ready || never ? [] : got.list.slice(0, 14).map(n => ({ n, q: scores[dateKey(n.mid - 6 * 3600000, place.tz)] }))
+    .filter(x => x.n.best && !spoiled(x.n) && x.q && x.q.score >= 60).sort((a, b) => b.q.score - a.q.score).slice(0, 3).sort((a, b) => a.n.mid - b.n.mid);
+  const range = r => r.from === r.to ? onDay(r.from, { day: 'numeric', month: 'short' }) : `${onDay(r.from, { day: 'numeric', month: 'short' })} to ${onDay(r.to, { day: 'numeric', month: 'short' })}`;
+  const soon = !showers && shown && shown.best && shown.best.t - Date.now() < 24 * 3600000 && shown.best.t > Date.now() && place === loc;
+  return React.createElement(React.Fragment, null,
+    React.createElement('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10, margin: '4px 0 16px', maxWidth: 560 } },
+      React.createElement('select', { 'aria-label': 'What to see', value: target.id, onChange: e => pick(e.target.value), style: sel },
+        groups.map(g => React.createElement('optgroup', { key: g, label: g }, targets.filter(t => t.group === g).map(t => React.createElement('option', { key: t.id, value: t.id }, t.name))))),
+      places.length > 1 && React.createElement('select', { 'aria-label': 'Where from', value: at, onChange: e => setAt(+e.target.value), style: sel },
+        places.map((q, i) => React.createElement('option', { key: i, value: i }, 'From ' + spotName(q))))),
+    React.createElement('div', { 'aria-live': 'polite', ref: leadRef, style: { scrollMarginTop: 90 } },
+      p(lead, { fontSize: 15, color: C.ink }),
+      words && !never && !showers && shown !== tonight && p(onDay(shown, { weekday: 'long', day: 'numeric', month: 'long' }), { margin: '10px 0 2px', fontWeight: 600, color: C.ink }),
+      words && !never && p(words)),
+    shown && !never && React.createElement('div', { style: { margin: '10px 0 14px' } }, React.createElement(TargetCurve, { n: shown, need, fmt, label: `${capFirst(the)} through the night of ${onDay(shown, { day: 'numeric', month: 'long' })}. ${words || ''}` })),
+    shown && !never && React.createElement('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 18 } },
+      soon && target.kind !== 'core' && React.createElement('button', { type: 'button', onClick: () => onFind(target.name, Math.round((shown.best.t - Date.now()) / 900000) * 15), className: 'tw-hit', style: { ...btn, borderColor: 'rgba(var(--accent-rgb),.4)', color: 'var(--accent-hi)' } }, `See where it’ll be at ${fmt(shown.best.t)}`),
+      shown.best && React.createElement('button', { type: 'button', className: 'tw-hit', style: btn, onClick: () => { const s = longestSpan(spanHours(shown.clear) >= 0.5 ? shown.clear : shown.use); saveFile('twilyte-night.ics', calendarOf([nightICS({ id: 'target', title: capFirst(the) + (place.name === 'Your location' ? '' : ' from ' + place.name), start: s[0], end: s[1], lines: [words, nightWords(nightSky(place.lat, place.lon, shown.mid), fmt)] }, Date.now())]), 'text/calendar'); } }, 'Add to calendar')),
+    ready && showers && React.createElement(React.Fragment, null,
+      React.createElement('h3', { style: { ...ui, margin: '0 0 2px', fontSize: 13, fontWeight: 600, color: C.ink } }, 'The year’s showers from here'),
+      got.showers.map((x, i) => React.createElement('button', {
+        key: x.t.id, type: 'button', onClick: () => { pick(x.t.id); show(); }, 'aria-pressed': x.t.id === target.id,
+        style: { ...ui, display: 'flex', flexWrap: 'wrap', gap: '2px 14px', alignItems: 'baseline', width: '100%', maxWidth: 760, minHeight: 44, padding: '11px 0', background: 'none', border: 'none', borderTop: i ? '1px solid rgba(255,255,255,.05)' : 'none', cursor: 'pointer', textAlign: 'left' }
+      },
+        React.createElement('span', { style: { width: 'calc(92px * var(--ts, 1))', flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: x.t.id === target.id ? 'var(--accent-hi)' : C.ink } }, onDay({ mid: x.n.mid, use: [] }, { weekday: 'short', day: 'numeric', month: 'short' })),
+        React.createElement('span', { style: { flex: '1 1 160px', minWidth: 0, fontSize: 13, lineHeight: 1.45, color: C.inkDim } }, `${x.t.name}: ${showerCount(x.hr)}, Moon ${Math.round(x.n.lit * 100)}% lit`))),
+      p('Counts are for a dark place with a clear sky, at the best moment. Town lights and haze cut them hard.', { fontSize: 12, color: C.inkFaint, margin: '10px 0 0' })),
+    best.length > 0 && !never && !showers && React.createElement(React.Fragment, null,
+      React.createElement('h3', { style: { ...ui, margin: '0 0 2px', fontSize: 13, fontWeight: 600, color: C.ink } }, need.moon ? 'The Moon-free runs of the next two months' : 'Over the next two months'),
+      clearest.length > 0 && p(`The clearest forecast: ${clearest.map(x => `${onDay(x.n, { weekday: 'long' })}${x.n.mid - got.list[0].mid > 6.5 * 86400000 ? ' week' : ''} (${x.q.score})`).join(', ')}.`, { margin: '4px 0 4px' }),
+      !need.moon && !clearest.length && p('It changes little from one night to the next, so any clear one will do.', { margin: '4px 0 4px' }),
+      best.map((n, i) => { const q = scores[dateKey(n.mid - 6 * 3600000, place.tz)], s = longestSpan(need.moon ? n.clear : n.use); return React.createElement('button', {
+        key: n.mid, type: 'button', onClick: () => { setOpen(n.mid); show(); }, 'aria-pressed': n === shown,
+        style: { ...ui, display: 'flex', flexWrap: 'wrap', gap: '2px 14px', alignItems: 'baseline', width: '100%', maxWidth: 760, minHeight: 44, padding: '11px 0', background: 'none', border: 'none', borderTop: i ? '1px solid rgba(255,255,255,.05)' : 'none', cursor: 'pointer', textAlign: 'left' }
+      },
+        React.createElement('span', { style: { width: `calc(${need.moon ? 118 : 92}px * var(--ts, 1))`, flexShrink: 0, fontSize: 13.5, fontWeight: 600, color: n === shown ? 'var(--accent-hi)' : C.ink } }, need.moon ? range(runs[i]) : onDay(n, { weekday: 'short', day: 'numeric', month: 'short' })),
+        React.createElement('span', { style: { flex: '1 1 160px', minWidth: 0, fontSize: 13, lineHeight: 1.45, color: C.inkDim, fontVariantNumeric: 'tabular-nums' } }, (need.moon ? `best on ${onDay(n, { day: 'numeric', month: 'short' })}: ` : '') + `${fmt(s[0])} to ${fmt(s[1])}, up to ${Math.round(n.best.alt)}° high`,
+          q && React.createElement('span', { style: { color: q.score >= 60 ? 'var(--accent-hi)' : C.inkFaint } }, ` · forecast ${q.score}, ${SCORE_SHORT[q.factor] || q.factor}`))); })),
+    ready && !never && !showers && React.createElement('div', { style: { marginTop: 18, maxWidth: 560 } },
+      React.createElement('h3', { style: { ...ui, margin: '0 0 8px', fontSize: 13, fontWeight: 600, color: C.ink } }, 'Through the year'),
+      React.createElement('div', { role: 'img', 'aria-label': 'Hours a night in a dark sky: ' + got.year.map(m => `${new Date(Date.UTC(m.y, m.m, 15)).toLocaleDateString([], { month: 'long', timeZone: 'UTC' })} ${m.hours < 0.25 ? 'none' : m.hours.toFixed(1)}`).join(', '), style: { display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0,1fr))', gap: 3, alignItems: 'end' } },
+        got.year.map((m, i) => React.createElement('div', { key: i, 'aria-hidden': 'true', style: { textAlign: 'center' } },
+          React.createElement('div', { style: { height: 54, display: 'flex', alignItems: 'flex-end', borderBottom: '1px solid var(--line)' } },
+            React.createElement('div', { style: { width: '100%', height: m.hours < 0.25 ? 0 : Math.max(3, 54 * m.hours / Math.max(top, 4)), background: i === 0 ? 'var(--accent-hi)' : 'var(--accent)', opacity: i === 0 ? 1 : 0.55, borderRadius: '2px 2px 0 0' } })),
+          React.createElement('div', { style: { ...ui, fontSize: 11, color: i === 0 ? C.ink : C.inkFaint, marginTop: 4 } }, new Date(Date.UTC(m.y, m.m, 15)).toLocaleDateString([], { month: 'narrow', timeZone: 'UTC' }))))),
+      p(`Hours a night it’s up in a dark sky: ${top >= 1 ? 'up to ' + durWords(Math.round(top * 2) / 2) : 'less than an hour'}, in ${(m => new Date(Date.UTC(m.y, m.m, 15)).toLocaleDateString([], { month: 'long', timeZone: 'UTC' }))(got.year.find(m => m.hours === top) || got.year[0])}.`, { fontSize: 12, color: C.inkFaint, marginTop: 8 })));
+}
 function StarFinder({ redMode } = {}) {
   // Read for the times written by the memoised sections below, which only
   // see a 12/24-hour switch through their props.
@@ -9512,6 +10786,7 @@ function StarFinder({ redMode } = {}) {
   const issSat = useMemo(() => issSatFrom(issTle), [issTle]);
   const issNext = useMemo(() => issSat ? issPasses(issSat, now, now + 3 * 86400000, loc.lat, loc.lon).slice(0, 5) : null,
     [issSat, Math.floor(now / 600000), loc.lat, loc.lon]);
+  const locked = useLocked();
   const skyNow = now + skyShift * 60000;
   const useMyLocation = () => {
     if (!canLocate()) { setGeoMsg("Geolocation isn't available on this device."); return; }
@@ -9520,6 +10795,7 @@ function StarFinder({ redMode } = {}) {
       const nl = { lat: p.coords.latitude, lon: p.coords.longitude, name: `${p.coords.latitude.toFixed(2)}°, ${p.coords.longitude.toFixed(2)}°`, tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
       setLoc(nl); setGeoMsg("");
       try { localStorage.setItem('tw_loc', JSON.stringify(nl)); } catch (e) {}
+      window.dispatchEvent(new Event('tw:loc'));
     }, e => setGeoMsg(geoFailWords(e, appShell(), "choose your place on the Console")), true);
   };
   const sunAlt = sunAltitude(new Date(now), loc.lat, loc.lon);
@@ -9685,6 +10961,8 @@ function StarFinder({ redMode } = {}) {
   const startAim = name => { setAimTargetName(name); return ensureSensors(); };
   // Made once: the preview is memoised, and ensureSensors reads no state.
   const openSky = useCallback(() => { setSkyOpen(true); return ensureSensors(); }, []);
+  // From Plan a night: Sky View on a target, at the time it's highest.
+  const findLater = useCallback((name, shift) => { setAimTargetName(name); setSkyShift(Math.max(-1440, Math.min(1440, shift))); openSky(); }, []);
   const stopAim = () => { setAimTargetName(null); setAimSensor('idle'); setOrient(null); setShowCalHelp(false); };
   // Poll the tally into state only while the panel is open — sampling at 60Hz
   // to render a debug readout would be worse than the bug it diagnoses.
@@ -10569,6 +11847,13 @@ function StarFinder({ redMode } = {}) {
       header: previewHeader
     }),
     starFinderPanel,
+    React.createElement("section", { style: { maxWidth: 1080, margin: "0 auto", borderTop: `1px solid ${C.line}`, padding: "18px 0 22px" } },
+      locked ? React.createElement(ProLock, { part: "target", heading: "Plan a night" })
+      : React.createElement(React.Fragment, null,
+        React.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 10, marginBottom: 8 } },
+          React.createElement("h2", { id: "see-target", style: { margin: 0, fontFamily: "var(--font-ui)", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.07em", color: C.inkFaint, textTransform: "uppercase" } }, "Plan a night"),
+          React.createElement(ProTag)),
+        React.createElement(memoOf(TargetPlanner), { loc, dso: deepSky, h24, onFind: findLater }))),
     React.createElement(memoOf(PlanetViews), {
       jup: planetViews.jup, sat: planetViews.sat,
       when: planetWhen
@@ -10592,14 +11877,16 @@ function StarFinder({ redMode } = {}) {
         style: { cursor: "pointer", fontFamily: "var(--font-ui)", fontSize: 15, fontWeight: 600, color: C.ink }
       }, "For navigators",
         React.createElement("span", { className: "sr-only" }, ": "),
-        React.createElement("span", { style: { fontWeight: 400, fontSize: 12.5, color: C.inkDim, marginLeft: 8 } }, "navigation stars, sextant window, sight reduction, Aim Assist")),
+        React.createElement("span", { style: { fontWeight: 400, fontSize: 12.5, color: C.inkDim, marginLeft: 8 } }, "navigation stars, sextant window, sight reduction, Aim Assist"), " ", React.createElement(ProTag)),
+      locked ? React.createElement(ProLock, { part: "nav" }) : React.createElement(React.Fragment, null,
       navStarsPanel,
       sextantPanel,
       navigatorPanel,
-      aimPanel),
+      aimPanel)),
     skyOpen && React.createElement(SkyDome, {
       mw: milkyWay, lat: loc.lat, lst: rev(gmst(new Date(minuteKey * 60000 + skyShift * 60000)) + loc.lon),
-      time: {
+      onTimeLocked: locked ? () => openPro('time') : null,
+      time: locked ? null : {
         shift: skyShift, onShift: setSkyShift,
         // "tomorrow 03:00", not "Sun 03:00", which read as the Sun (review,
         // 2026-10-10); the slider goes a day either way.
@@ -10652,12 +11939,40 @@ function SourcesNote() {
   try { all = JSON.parse(localStorage.getItem('tw_src') || '{}'); } catch (e) {}
   return React.createElement(SourceList, { lines: sourceLines(all, now) });
 }
+// ?see=nights (or month, target) opens the app at that planner, for App Store
+// events and links in the guides: the right tab, then its heading just under
+// the header. The planners' ids are "see-" and the part, locked or not.
+const SEE_TABS = { nights: 'console', month: 'ephemeris', target: 'stars' };
+function seePart(search) {
+  try { const p = new URLSearchParams(search).get('see'); return Object.prototype.hasOwnProperty.call(SEE_TABS, p) ? p : null; } catch (e) { return null; }
+}
+// The page grows as forecasts arrive, so it keeps the heading in place until
+// it has held still for a second, and lets go at the first touch.
+function goSee(part, win = window, every = 250, give = 40) {
+  let still = 0, tries = 0;
+  const stop = () => { win.clearInterval(t); ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => win.removeEventListener(e, stop)); };
+  const t = win.setInterval(() => {
+    const el = win.document.getElementById('see-' + part), bar = win.document.querySelector('header');
+    if (++tries > give) return stop();
+    if (!el) return;
+    const off = el.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 20;
+    const y = win.scrollY;
+    if (Math.abs(off) > 2) win.scrollTo(0, y + off);
+    still = Math.abs(off) <= 2 || win.scrollY === y ? still + 1 : 0;
+    if (still >= 4) stop();
+  }, every);
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => win.addEventListener(e, stop, { passive: true }));
+  return stop;
+}
 function TwilightApp() {
   const [activeTab, setActiveTab] = React.useState(() => {
+    const see = seePart(window.location.search);
+    if (see) return SEE_TABS[see];
     try { const t = new URLSearchParams(window.location.search).get('tab'); if (t === 'console' || t === 'ephemeris' || t === 'stars') return t; } catch (e) {}
     return localStorage.getItem('tw_tab') || 'console';
   });
   const switchTab = t => { window.scrollTo(0, 0); setActiveTab(t); localStorage.setItem('tw_tab', t); };
+  React.useEffect(() => { const see = seePart(window.location.search); if (see) return goSee(see); }, []);
   // Any tab can send the reader to another (goTab).
   React.useEffect(() => {
     const h = e => { if (['console', 'ephemeris', 'stars'].includes(e.detail)) switchTab(e.detail); };
@@ -10700,20 +12015,15 @@ function TwilightApp() {
   // IAP mode: native shell with a RevenueCat key configured. Purchases then
   // control `pro`; otherwise the free-preview toggle below stays in charge.
   const iapMode = !!rcPlugin();
-  const [iapBusy, setIapBusy] = React.useState(false);
-  const [iapMsg, setIapMsg] = React.useState("");
-  const buyPro = async () => {
-    setIapBusy(true); setIapMsg("");
-    try { setIapMsg((await rcPurchasePro()) ? "Pro unlocked — clear skies!" : "Purchase did not complete."); }
-    catch (e) { setIapMsg(e && /cancel/i.test(String(e.message || e)) ? "" : "Purchase failed — try again later."); }
-    setIapBusy(false);
-  };
-  const restorePro = async () => {
-    setIapBusy(true); setIapMsg("");
-    try { setIapMsg((await rcRestorePro()) ? (rcEarly ? "Pro restored." : "Purchases restored.") : "No previous purchase found."); }
-    catch (e) { setIapMsg("Restore failed — try again later."); }
-    setIapBusy(false);
-  };
+  const { busy: iapBusy, msg: iapMsg, restore: restorePro } = usePurchase();
+  // Any locked part opens the one sheet (openPro).
+  const [proPart, setProPart] = React.useState(null);
+  React.useEffect(() => {
+    const h = e => { proAsked = null; setSettingsOpen(false); setProPart(e.detail || ''); };
+    if (proAsked !== null) h({ detail: proAsked });
+    window.addEventListener('tw:pro', h);
+    return () => window.removeEventListener('tw:pro', h);
+  }, []);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [shared, setShared] = React.useState(false);
   const doShare = async () => {
@@ -10826,7 +12136,7 @@ function TwilightApp() {
         --btn-border:rgba(255,0,0,.24);--btn-fill:rgba(255,0,0,.10);--btn-fill-hi:rgba(255,0,0,.17);--btn-ink:#f40000;
         /* the twilight colours by their brightness (0.3 R + 0.59 G + 0.11 B), so dusk still
            darkens along the ribbon and the dots keep their order */
-        --band-day:#a20000;--band-civil:#9b0000;--band-naut:#790000;--band-astro:#350000;--band-night:#200000;
+        --band-day:#a20000;--band-civil:#9b0000;--band-naut:#790000;--band-astro:#350000;--band-night:#200000;--band-night-deep:#0a0000;
         --band-moon:#e60000;--dot-rise:#bd0000;--dot-astro:#5a0000;
         --sky-ink-rgb:255,0,0;--accent-rgb:244,0,0;--sky-shade-rgb:5,0,0;--sky-glass-rgb:12,0,0;
         /* Sky View's chips that are on: filled, since on and off no longer differ in colour */
@@ -11028,20 +12338,24 @@ function TwilightApp() {
             : (bortle ? `Under this sky, the faintest star you could see is about magnitude ${BORTLE[bortle].nelm}.` : "Set how light-polluted your sky is, so the star counts are realistic.")
         ),
         React.createElement("div", { style: { height: 1, background: "var(--line)", margin: "12px 0" } }),
-        React.createElement("label", {
+        // Where the store sells Pro: what it is, and whether it's here.
+        // Elsewhere nothing is sold, and the switch only shows or hides the
+        // night planner.
+        iapMode ? React.createElement("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, fontSize: 13, color: "var(--ink)" } },
+          React.createElement("span", null, "Twilyte Pro"),
+          pro
+            ? React.createElement("span", { style: { fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--accent-hi)", flexShrink: 0 } }, React.createElement("span", { "aria-hidden": "true" }, "✓ "), "Unlocked")
+            : React.createElement("button", {
+                type: "button", onClick: () => openPro(), className: "tw-hit",
+                style: { fontFamily: "var(--font-ui)", fontSize: 12, padding: "6px 14px", borderRadius: 8, cursor: "pointer", border: "none", background: "var(--accent)", color: "var(--on-accent)", fontWeight: 600, flexShrink: 0 }
+              }, "See what’s in it"))
+        : React.createElement("label", {
           style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, cursor: "pointer", fontSize: 13, color: "var(--ink)" }
         },
-          React.createElement("span", null, "Week planner ", proShown() && React.createElement("span", { style: { fontSize: 9, letterSpacing: "0.1em", color: "var(--accent)", border: "1px solid var(--btn-border)", padding: "1px 5px", borderRadius: 4, fontWeight: 600 } }, "PRO")),
-          iapMode
-            ? (pro
-                ? React.createElement("span", { style: { fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--accent-hi)", flexShrink: 0 } }, React.createElement("span", { "aria-hidden": "true" }, "✓ "), "Unlocked")
-                : React.createElement("button", {
-                    onClick: buyPro, disabled: iapBusy,
-                    style: { fontFamily: "var(--font-ui)", fontSize: 12, letterSpacing: ".4px", padding: "6px 14px", borderRadius: 8, cursor: iapBusy ? "default" : "pointer", border: "none", background: "var(--accent)", color: "var(--on-accent)", fontWeight: 600, flexShrink: 0, opacity: iapBusy ? 0.6 : 1 }
-                  }, iapBusy ? "…" : "Unlock"))
-            : React.createElement("button", {
+          React.createElement("span", null, "Night planner ", React.createElement(ProTag)),
+          React.createElement("button", {
                 type: "button", onClick: () => prefStore.setPro(!pro),
-                role: "switch", "aria-checked": pro, "aria-label": "Week planner",
+                role: "switch", "aria-checked": pro, "aria-label": "Night planner",
                 className: "tw-hit",
                 style: {
                   width: 42, height: 24, borderRadius: 20, padding: 3, flexShrink: 0, border: 0, cursor: "pointer",
@@ -11053,14 +12367,16 @@ function TwilightApp() {
               }))
         ),
         React.createElement("div", { style: { fontSize: 11, color: "var(--ink-faint)", marginTop: 8, lineHeight: 1.4 } },
-          "Ranks the next 7 nights by clear-and-dark conditions.",
-          iapMode ? (pro && rcEarly ? " Yours free, since you had Twilyte before Pro went on sale." : " One-time purchase.") : proShown() === 'preview' ? " Free during preview." : ""
+          !iapMode ? "Ranks the nights ahead by clear-and-dark conditions."
+            : pro && rcEarly ? "Yours free, since you had Twilyte before Pro went on sale."
+            : pro ? "Thank you. One payment, yours to keep."
+            : "Planning ahead, widgets and the navigator’s tools. One payment, no subscription."
         ),
         iapMode && !pro && React.createElement("button", {
-          onClick: restorePro, disabled: iapBusy,
-          style: { background: "transparent", border: "none", padding: "6px 0 0", cursor: iapBusy ? "default" : "pointer", fontFamily: "var(--font-ui)", fontSize: 11.5, color: "var(--accent)", textDecoration: "underline", textUnderlineOffset: "3px" }
-        }, "Restore purchases"),
-        iapMsg && React.createElement("div", { style: { fontSize: 11, color: "var(--ink-dim)", marginTop: 6, lineHeight: 1.4 } }, iapMsg)
+          type: "button", onClick: restorePro, disabled: !!iapBusy, className: "tw-hit",
+          style: { background: "transparent", border: "none", padding: "10px 0 4px", cursor: iapBusy ? "default" : "pointer", fontFamily: "var(--font-ui)", fontSize: 12, color: "var(--accent)", textDecoration: "underline", textUnderlineOffset: "3px" }
+        }, iapBusy ? "Restoring…" : "Restore purchases"),
+        iapMsg && React.createElement("div", { role: "status", style: { fontSize: 11, color: "var(--ink-dim)", marginTop: 6, lineHeight: 1.4 } }, iapMsg)
       ),
       React.createElement("button", {
         onClick: toggleRed,
@@ -11143,13 +12459,19 @@ function TwilightApp() {
         gap: "4px 18px", justifyContent: "space-between", alignItems: "baseline"
       }
     },
+      React.createElement(WidgetFeed),
+      proPart !== null && React.createElement(ProSheet, { part: proPart, onClose: () => setProPart(null) }),
       (() => { try { return new URLSearchParams(window.location.search).has('sources'); } catch (e) { return false; } })() && React.createElement(SourcesNote),
       React.createElement("span", null, "Twilyte — a live sky dashboard & twilight ephemeris. ",
         React.createElement("a", { href: "support.html#contact", style: { color: "var(--ink-dim)" } }, "Tell us what you think"), "."),
       React.createElement("span", null,
         "Sun and Moon: Meeus (Astronomical Algorithms; ELP-2000/82) · Cloud forecast and place search: ",
-        React.createElement("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "Open-Meteo"),
-        " (CC BY 4.0), places from GeoNames (CC BY 4.0) · Light pollution: ",
+        nativeWeather() ? React.createElement(React.Fragment, null, appleWeatherMark(), " (",
+          React.createElement("a", { href: appleLegal, target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "data sources"), ") and Apple Maps")
+        : React.createElement(React.Fragment, null,
+          React.createElement("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "Open-Meteo"),
+          " (CC BY 4.0), places from GeoNames (CC BY 4.0)"),
+        " · Light pollution: ",
         React.createElement("a", { href: "https://blackmarble.gsfc.nasa.gov/", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "NASA Black Marble"),
         " VIIRS night lights, and SimpleMaps World Cities (CC BY 4.0) beyond them · Sky View star catalogue: ",
         React.createElement("a", { href: "https://github.com/astronexus/HYG-Database", target: "_blank", rel: "noopener noreferrer", style: { color: "var(--ink-dim)" } }, "HYG Database"),

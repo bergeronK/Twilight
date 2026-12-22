@@ -1,0 +1,422 @@
+[
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1799384400000,
+"illum": 0.0016,
+"dark": 11.4,
+"moonless": 11.4,
+"milky": 0.0
+},
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1804136400000,
+"illum": 0.1575,
+"dark": 9.533,
+"moonless": 9.35,
+"milky": 0.383
+},
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1812085200000,
+"illum": 0.0071,
+"dark": 4.533,
+"moonless": 4.533,
+"milky": 3.883
+},
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1813381200000,
+"illum": 0.9988,
+"dark": 4.233,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1817182800000,
+"illum": 0.0007,
+"dark": 5.717,
+"moonless": 5.717,
+"milky": 2.45
+},
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1823576400000,
+"illum": 0.9969,
+"dark": 9.767,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Boston",
+"lat": 42.36,
+"lon": -71.06,
+"mid": 1829365200000,
+"illum": 0.4098,
+"dark": 11.55,
+"moonless": 6.867,
+"milky": 0.0
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1799391600000,
+"illum": 0.0022,
+"dark": 11.117,
+"moonless": 11.117,
+"milky": 0.0
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1804143600000,
+"illum": 0.1517,
+"dark": 9.65,
+"moonless": 9.167,
+"milky": 0.85
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1812092400000,
+"illum": 0.0057,
+"dark": 5.933,
+"moonless": 5.933,
+"milky": 5.267
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1813388400000,
+"illum": 0.9985,
+"dark": 5.733,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1817190000000,
+"illum": 0.0003,
+"dark": 6.75,
+"moonless": 6.75,
+"milky": 3.65
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1823583600000,
+"illum": 0.9975,
+"dark": 9.85,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Grand Canyon",
+"lat": 36.05,
+"lon": -112.14,
+"mid": 1829372400000,
+"illum": 0.4007,
+"dark": 11.233,
+"moonless": 6.717,
+"milky": 0.0
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1799384400000,
+"illum": 0.0016,
+"dark": 7.683,
+"moonless": 7.683,
+"milky": 0.0
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1804136400000,
+"illum": 0.1575,
+"dark": 8.967,
+"moonless": 6.85,
+"milky": 1.633
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1812085200000,
+"illum": 0.0071,
+"dark": 10.55,
+"moonless": 10.55,
+"milky": 10.333
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1813381200000,
+"illum": 0.9988,
+"dark": 10.6,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1817182800000,
+"illum": 0.0007,
+"dark": 10.333,
+"moonless": 10.333,
+"milky": 8.2
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1823576400000,
+"illum": 0.9969,
+"dark": 8.833,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Atacama",
+"lat": -22.91,
+"lon": -68.2,
+"mid": 1829365200000,
+"illum": 0.4098,
+"dark": 7.567,
+"moonless": 4.083,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1799366400000,
+"illum": 0.0008,
+"dark": 11.85,
+"moonless": 11.85,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1804118400000,
+"illum": 0.1721,
+"dark": 9.233,
+"moonless": 9.233,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1812067200000,
+"illum": 0.0113,
+"dark": 0.0,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1813363200000,
+"illum": 0.999,
+"dark": 0.0,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1817164800000,
+"illum": 0.0028,
+"dark": 2.933,
+"moonless": 2.933,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1823558400000,
+"illum": 0.9949,
+"dark": 9.533,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "London",
+"lat": 51.51,
+"lon": -0.13,
+"mid": 1829347200000,
+"illum": 0.4325,
+"dark": 12.033,
+"moonless": 7.05,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1799362800000,
+"illum": 0.0007,
+"dark": 13.117,
+"moonless": 13.117,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1804114800000,
+"illum": 0.1751,
+"dark": 7.267,
+"moonless": 7.267,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1812063600000,
+"illum": 0.0123,
+"dark": 0.0,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1813359600000,
+"illum": 0.9989,
+"dark": 0.0,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1817161200000,
+"illum": 0.0034,
+"dark": 0.0,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1823554800000,
+"illum": 0.9944,
+"dark": 7.967,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Tromso",
+"lat": 69.65,
+"lon": 18.96,
+"mid": 1829343600000,
+"illum": 0.4371,
+"dark": 13.55,
+"moonless": 8.5,
+"milky": 0.0
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1799323200000,
+"illum": 0.0019,
+"dark": 4.85,
+"moonless": 4.85,
+"milky": 0.0
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1804075200000,
+"illum": 0.2092,
+"dark": 7.833,
+"moonless": 4.783,
+"milky": 0.883
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1812024000000,
+"illum": 0.0263,
+"dark": 11.35,
+"moonless": 11.35,
+"milky": 11.35
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1813320000000,
+"illum": 0.9961,
+"dark": 11.483,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1817121600000,
+"illum": 0.0132,
+"dark": 10.883,
+"moonless": 10.883,
+"milky": 9.317
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1823515200000,
+"illum": 0.9865,
+"dark": 7.633,
+"moonless": 0.0,
+"milky": 0.0
+},
+{
+"place": "Wellington",
+"lat": -41.29,
+"lon": 174.78,
+"mid": 1829304000000,
+"illum": 0.4881,
+"dark": 4.533,
+"moonless": 2.033,
+"milky": 0.0
+}
+]

@@ -16,6 +16,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The widgets' test draws them from the page's own data.
+    sourceSets {
+        androidTest.assets.srcDirs += '../../../scripts/test/fixtures'
+    }
     buildTypes {
         release {
             minifyEnabled false

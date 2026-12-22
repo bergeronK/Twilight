@@ -4,9 +4,9 @@
   Twilyte's own privacy manifest (the app target; Capacitor and the plugins
   ship their own). Keep it in step with docs/app-store-privacy-answers.md and
   /privacy.html: no tracking, and the one data type the app collects is the
-  location sent to Open-Meteo for the forecast, not linked to anyone, for the
-  app's own features. The app's code calls none of Apple's required-reason
-  APIs (UserDefaults, file timestamps, boot time, disk space, keyboards).
+  location sent to Apple Weather for the forecast, not linked to anyone, for the
+  app's own features. Of Apple's required-reason APIs the app's code calls
+  one: UserDefaults, in the App Group it shares with its widgets (1C8F.1).
 -->
 <plist version="1.0">
 <dict>
@@ -30,6 +30,15 @@
 		</dict>
 	</array>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

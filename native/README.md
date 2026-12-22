@@ -78,6 +78,39 @@ only HTTPS), so App Store Connect doesn't ask about encryption for each
 build. `App/PrivacyInfo.xcprivacy` is the app's privacy manifest; keep it in
 step with `../docs/app-store-privacy-answers.md`.
 
+### Apple Weather
+
+The iPhone app's cloud forecast is WeatherKit's (`App/AppleServices.swift`).
+It answers only an app whose App ID has it, so **once, before the first
+build with it**: developer.apple.com/account → Identifiers →
+`info.twilyte.app` → tick **WeatherKit** under both **Capabilities** and
+**App Services** → Save. Automatic signing does the rest. It can take half an
+hour to start working; until then the Console says the forecast couldn't be
+fetched. To check: the sunset's colour and the nights ahead appear, with
+Apple's Weather mark under them. Cloud by height, and so the sunset's
+colour, needs iOS 18; the scores need iOS 16, which is now the oldest iOS
+the app installs on.
+
+### Widgets
+
+Two on each platform, fed by the page (`widgetData` in `index.html`) through
+the `TwilyteWidget` plugin: two weeks of stages with their sky colours, words
+and nights. The widgets compute nothing and connect to nothing; after two
+weeks unopened they ask for the app. With Pro on sale and not bought, they
+say so and nothing of the sky is written.
+
+- **iPhone:** the target `TwilyteWidgetExtension` (`ios/App/TwilyteWidget/`,
+  iOS 16+): "Next twilight" (small, medium, Lock Screen) and "The nights
+  ahead" (medium). It shares the App Group `group.info.twilyte.app` with the
+  app, so **pick your Team on both targets** in Xcode; the App Group
+  registers itself with automatic signing. Version and Build must match the
+  app's on both.
+- **Android:** `TwilyteWidgets.java`, redrawn by an ordinary alarm at each
+  stage, so it may be some minutes late and never counts down.
+- **To see them without a phone:** CI draws every state to pictures from
+  `scripts/test/fixtures/widget.json` (artifacts of the iOS and Android jobs:
+  `ios-widgets/`, `android-widgets/`).
+
 ### Android
 
 ```sh

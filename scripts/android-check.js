@@ -9,6 +9,7 @@
  *   node scripts/android-check.js page            the app is up, as the app
  *   node scripts/android-check.js welcome          the first-run welcome shows
  *   node scripts/android-check.js welcome-closed   and back closed it
+ *   node scripts/android-check.js widget           hand the widgets their data
  *
  * Prints what it found and exits 1 when a check fails.
  */
@@ -40,16 +41,22 @@ const STATE = `(() => {
     platform: window.Capacitor && window.Capacitor.getPlatform(),
     share: typeof nativeShare === 'function' && !!nativeShare(),
     calendar: typeof nativeCalendar === 'function' && !!nativeCalendar(),
+    widget: typeof nativeWidget === 'function' && !!nativeWidget(),
     back: typeof twBack,
     dialog: !!document.querySelector('[role=dialog]')
   };
 })()`;
 
 (async () => {
+  if (what === 'widget') {
+    const json = require('fs').readFileSync(require('path').join(__dirname, 'test/fixtures/widget.json'), 'utf8');
+    await evaluate(`void nativeWidget().set({ json: ${JSON.stringify(json)} })`);
+    return;
+  }
   const s = await evaluate(STATE);
   console.log(what, JSON.stringify(s));
   const want = {
-    page: s.mounted && s.platform === 'android' && s.share && s.calendar && s.back === 'function',
+    page: s.mounted && s.platform === 'android' && s.share && s.calendar && s.widget && s.back === 'function',
     welcome: s.mounted && s.dialog,
     'welcome-closed': s.mounted && !s.dialog
   }[what];

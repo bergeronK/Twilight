@@ -35,9 +35,11 @@ Reference. A secondary category is optional; Education would fit.
 
 ### Copyright
 ```
-2026 Ken Bergeron
+2026 Twilyte
 ```
-(Use a company name instead if the developer account is a company's.)
+(No personal name: the owner stays private, 2026-12-22. The live 1.0 may
+still carry one; App Store Connect takes the new line with the next version.
+The **seller** name above it can't be changed on an individual account.)
 
 ## URLs
 
@@ -150,7 +152,7 @@ No login; every feature is free. On first launch, allow location, or tap "Choose
 Permissions: Location while in use (the local sky and forecast); Core Motion (Sky View; no prompt); Camera, optional and off by default (Sky View's Camera button, nothing recorded); Photos add-only (Share, then Save Image); Calendar add-only ("Add to calendar").
 
 4. EXTERNAL SERVICES
-- Open-Meteo forecast API (cloud forecast) and geocoding API (place search): the coordinates or the search text are sent, with no identifier.
+- Apple's WeatherKit (cloud forecast) and MapKit (place search): the coordinates or the search text are sent, with no identifier of ours. The Apple Weather mark and the link to its data sources are under the sunset colour on the Console.
 - CelesTrak (celestrak.org): the space station's orbit, from a fixed URL.
 - NOAA Space Weather Prediction Center (services.swpc.noaa.gov): the geomagnetic forecast, from a fixed URL.
 No authentication, payment, advertising, analytics or AI services, and no server of our own. All the astronomy is computed on the device.

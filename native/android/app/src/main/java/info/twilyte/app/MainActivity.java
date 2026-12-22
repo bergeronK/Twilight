@@ -6,8 +6,8 @@ import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * The app's web view: Capacitor's own, plus Twilyte's share and calendar
- * plugins (registered before the bridge is made, as Capacitor requires), and
+ * The app's web view: Capacitor's own, plus Twilyte's share, calendar and
+ * widget plugins (registered before the bridge is made, as Capacitor requires), and
  * the back button.
  */
 public class MainActivity extends BridgeActivity {
@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(TwilyteSharePlugin.class);
         registerPlugin(TwilyteCalendarPlugin.class);
+        registerPlugin(TwilyteWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         getOnBackPressedDispatcher().addCallback(this, back);
     }

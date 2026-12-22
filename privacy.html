@@ -56,7 +56,7 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
 <main>
   <a class="kicker" href="/">&larr; Twilyte</a>
   <h1>Privacy Policy</h1>
-  <div class="updated">Last updated December 7, 2026</div>
+  <div class="updated">Last updated December 22, 2026</div>
 
   <p>Twilyte doesn't track you. There's no account, no advertising, no analytics
   software, and no profile built about you or your device. This page explains,
@@ -74,13 +74,18 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
     one exception that you choose: if you turn on clear-sky alerts, the
     approximate place they're for is kept so the alert can be worked out
     (see <a href="#alerts">Clear-sky alerts</a>).</li>
-    <li><strong>To Open-Meteo</strong> (<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">open-meteo.com</a>),
-    a weather-forecast provider: your coordinates, and two points about 150 km
+    <li><strong>To a weather service:</strong> Apple Weather in the iPhone and iPad
+    app, <strong>Open-Meteo</strong> (<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">open-meteo.com</a>)
+    on the website and in the Android app. Your coordinates, and two points about 150 km
     from them toward the sunset and the sunrise, are sent to fetch the cloud
     forecast used for the "Clear & Dark" observing score and the sunset and
-    sunrise colour, and to search for
-    places by name. Open-Meteo does not require an account or API key and is
-    not used for any purpose beyond serving that request.</li>
+    sunrise colour. If you have saved places, theirs are sent too, at most
+    every three hours while the Console is open, so the planner can compare
+    their nights with yours. No name, account or identifier of
+    yours goes with them, and they are used only to answer that request.</li>
+    <li><strong>To a place search,</strong> only when you use it: the words you
+    type, to Apple Maps in the iPhone and iPad app, and to Open-Meteo
+    elsewhere.</li>
   </ul>
   <p>To say when the International Space Station passes over, Twilyte also
   fetches the station's published orbit from
@@ -137,6 +142,13 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
   as described above.</p>
   <ul>
     <li>Your saved and current location</li>
+    <li>What you last chose in the planners (a kind of night, a target), and
+    the two-week forecast they use, for up to 12 hours</li>
+    <li>In the iPhone and Android apps, two weeks of twilight times, Moon and
+    scores for your place, written where the Home Screen widgets can read
+    them. The widgets themselves connect to nothing.</li>
+    <li>In the apps, which kind of version was first opened, so that anyone who had
+    Twilyte before a purchase was offered keeps everything</li>
     <li>Display preferences (12/24-hour time, red-light night mode, sky-brightness setting)</li>
     <li>Your Aim Assist compass correction, if you've set one</li>
     <li>The space station's orbit, for up to a week, so passes can be shown offline</li>
@@ -214,7 +226,7 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
 
   <h2>In-app purchase (not offered yet)</h2>
   <p>The current iOS and Android apps sell nothing and never contact a
-  purchase service: the week planner is free for everyone. A later version
+  purchase service: everything in them is free for everyone. A later version
   may offer it as an optional one-time purchase, and this page will say so
   before that version ships.</p>
   <p>If it does, purchases will be processed entirely by Apple's App Store
@@ -239,7 +251,8 @@ td:first-child,th:first-child{color:var(--ink);font-weight:500}
   <h2>Third-party services this app calls</h2>
   <table>
     <tr><th>Service</th><th>Purpose</th><th>Data sent</th></tr>
-    <tr><td>Open-Meteo</td><td>Weather forecast &amp; place search</td><td>Coordinates or search text</td></tr>
+    <tr><td>Apple Weather and Apple Maps (iPhone and iPad app)</td><td>Weather forecast &amp; place search</td><td>Coordinates (yours and your saved places') or search text</td></tr>
+    <tr><td>Open-Meteo (website and Android app)</td><td>Weather forecast &amp; place search</td><td>Coordinates (yours and your saved places') or search text</td></tr>
     <tr><td>CelesTrak</td><td>The space station's orbit</td><td>Nothing about you; the same request for everyone</td></tr>
     <tr><td>NOAA Space Weather Prediction Center</td><td>Geomagnetic forecast, for the northern and southern lights</td><td>Nothing about you; the same request for everyone</td></tr>
     <tr><td>GeoNames</td><td>Place-name database backing search results</td><td>None directly — accessed via Open-Meteo</td></tr>

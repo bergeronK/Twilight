@@ -127,9 +127,9 @@ test('back sends the page an Escape and says whether anything took it', () => {
 
 test('everything on the page that closes on Escape says so, so back stops there', () => {
   // Each window keydown handler that acts on Escape: Sky View, the welcome,
-  // Settings and the Console's place picker.
+  // Settings, the Pro sheet and the Console's place picker.
   const handlers = [...HTML.matchAll(/if \(e\.key (===|!==) ['"]Escape['"]\)[^\n]*(\n[^\n]*){0,2}/g)].map(m => m[0]);
-  assert.strictEqual(handlers.length, 4, handlers.join('\n---\n'));
+  assert.strictEqual(handlers.length, 5, handlers.join('\n---\n'));
   for (const h of handlers) assert.match(h, /e\.preventDefault\(\);/, h);
   assert.match(declSource('SkyDome'), /if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); onClose\(\); return; \}/);
   // And MainActivity asks it before going back a page or leaving.

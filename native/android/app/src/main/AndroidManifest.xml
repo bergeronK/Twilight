@@ -34,6 +34,21 @@
 
         </activity>
 
+        <!-- The Home Screen widgets (TwilyteWidgets.java). -->
+        <receiver android:name=".TwilyteWidgets$Next" android:label="@string/widget_next_name" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_next" />
+        </receiver>
+
+        <receiver android:name=".TwilyteWidgets$Nights" android:label="@string/widget_nights_name" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nights" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -53,7 +53,7 @@ test('the section: heading, next stage and countdown, two columns, a way on', ()
   // hooks stubbed: the state is its first value, the effect not run.
   const TC = new Function('React', 'C', 'cdHMS', 'cdWords', 'useState', 'useEffect', `${declSource('TwilightCountdown')}; return TwilightCountdown;`)(
     R, C, m.cdHMS, m.cdWords, v => [v, () => {}], () => {});
-  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', 'TwilightCountdown', `${declSource('TwilightToday')}; return TwilightToday;`)(
+  const TT = new Function('React', 'C', 'cdHMS', 'twilightWord', 'TWILIGHT_DOTS', 'TwilightCountdown', `${declSource('nativeWeather')}\n${declSource('TwilightToday')}; return TwilightToday;`)(
     R, C, m.cdHMS, m.twilightWord, {}, TC);
   const text = n => typeof n === 'string' || typeof n === 'number' ? String(n) : n.t === TC ? text(TC(n.p)) : (n.c || []).map(text).join('');
   const noon = MID + 12 * 3600000;
