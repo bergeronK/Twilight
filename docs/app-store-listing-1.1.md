@@ -53,7 +53,7 @@ Twilyte Pro is here, for planning ahead: 14 nights at up to eight places, the mo
 
 ```
 IN-APP PURCHASE
-Twilyte Pro is one non-consumable purchase, tw_pro_lifetime. To find it: Console, scroll to "The nights ahead", tap "Unlock Twilyte Pro". Restore purchases is on the same sheet and in Settings. Locked parts keep their heading and say what they do.
+Twilyte Pro is one non-consumable purchase, tw_pro_lifetime. To find it: Console, scroll to "The nights ahead", tap "Unlock with Pro". Restore purchases is on the same sheet and in Settings. Locked parts keep their heading and say what they do.
 People who first downloaded a build numbered under 100, when the app sold nothing, get Pro without paying. In the sandbox the original version always reads "1.0", so a reviewer sees the purchase.
 The widgets show "Twilyte Pro. Tap to unlock the widgets." until it is bought.
 ```
